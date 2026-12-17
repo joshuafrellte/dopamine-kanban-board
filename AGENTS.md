@@ -1,6 +1,6 @@
 # Agent notes
 
-This repository is a **static mockup**, not an application. Read the source before describing behaviour. [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) separates planned, implemented, and checked behaviour.
+The board people use is the Vite app in [web/](web/). [mockup/index.html](mockup/index.html) is the static prototype and still resets on refresh. Read the source before describing behaviour. [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md) separates planned, implemented, and checked behaviour, and it lists the product questions that are not to be invented in passing.
 
 ## Overview and stack
 
@@ -8,40 +8,48 @@ This repository is a **static mockup**, not an application. Read the source befo
 - When writing about ADHD, name people rather than a single “ADHD brain,” and link a freely readable source at the sentence that uses it. Do not write that this board treats ADHD, raises dopamine, or increases retention. Colour and sound are design choices; the open research on them is mixed and is summarised in that ADR.
 - Tactile sound effects are planned and not built. The current beeps (check tick, Done chime) are a stand-in and stay off until the user turns sound on. Do not describe them as the finished sound design.
 - No scores, streaks, ranks, or collectibles unless the user asks. The reward is the feel of progress, not a point total.
-- Code: [mockup/index.html](mockup/index.html) (markup, CSS, and script) and [mockup/icons/](mockup/icons/) (16×16 SVG icons).
-- No React, Vite, TypeScript, Firebase, backend, database, or package manager. Do not add them unless the user asks. If they ask for Firebase or Google sign-in, stop and ask for configuration before writing any config.
-- Sample tasks are hardcoded in the `state.cards` array. Refreshing the page restores that sample. Do not claim data is saved.
+- App code: [web/src](web/src/). Icons stay in [mockup/icons/](mockup/icons/). The app imports them; do not fork a second set.
+- The app saves to `localStorage` under `dopamine-kanban-v1`. See [docs/adr/0007-browser-save.md](docs/adr/0007-browser-save.md). The mockup does not save. Do not claim the prototype persists.
+- Do not add Firebase, Google sign-in, or another backend unless the user asks. If they ask, stop and ask for configuration before writing any config.
+- Do not build archive behaviour, a scheduler for Weekly, a category editor, link opening, or a new sound set. Those questions are recorded in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md). Leave the current controls as they are (archive button with no action, repeat as a label, categories as the strings already on cards, notes as plain text, placeholder beeps).
 
 ## Development commands
 
-- Open `mockup/index.html`, or serve `mockup/` with any static file server and reload.
-- No test runner, linter, or build script exists. Do not invent `npm` scripts.
+From `web/`:
+
+- `npm install` once.
+- `npm run dev` to serve the app.
+- `npm test` for the rule checks.
+- `npm run build` to typecheck and build.
+- `npm run lint` for Oxlint.
+
+The prototype is opened as `mockup/index.html` or any static server on `mockup/`. It has no npm script.
 
 ## Conventions
 
-- Keep changes inside the mockup unless the user asks for a real app. New UI behaviour belongs in `mockup/index.html`: data on the `state` object, drawing in `render()` and the `*HTML()` helpers, events on the existing listeners.
-- Card and board text is escaped with `esc()` when it is interpolated into HTML.
-- Board title is three SVG `<text>` nodes updated by `setLogo()`. Do not set `logoEl.textContent`.
-- Pixel icons stay `viewBox="0 0 16 16"` with `shape-rendering="crispEdges"`. Toolbar buttons are 48×48 CSS pixels; the pencil button is 32×32. Bump the `?v=` query on an icon `src` when the SVG bytes change.
+- New app behaviour goes through `apply()` in [web/src/model/rules.ts](web/src/model/rules.ts). Views read state and dispatch actions. Do not keep a second copy of the column rules in a component.
+- Card text is rendered as React children, not as HTML strings. Do not reintroduce `innerHTML` for titles or notes.
+- Board title is three SVG `<text>` nodes in `Logo`. Do not set the heading’s text content to a single string and drop the outlines.
+- Pixel icons stay `viewBox="0 0 16 16"` with `shape-rendering="crispEdges"`. Toolbar buttons are 48×48 CSS pixels; the pencil button is 32×32.
 - Column headers are the names only (`To do`, `Doing`, `Done`). Do not put a count back on the header. Per-card progress (`1/4`, `50%`) stays.
 - Mint (`#c6e8aa` column, `#2f9e44` progress) is the done / completed colour. Outlines and hard shadows use `#1a120c`.
-- Sound stays off unless the user turns it on. Motion follows `prefers-reduced-motion` on load and can be toggled in Settings.
+- Sound stays off unless the user turns it on. On a first visit, motion follows `prefers-reduced-motion`. A later visit uses the saved switch.
+- Keep changes to the mockup only when the task is about the prototype. The app is the place for product behaviour.
 
 ## Architectural constraints
 
-- One in-memory `state` object. `render()` rewrites `#board`, `#sheet`, and `#popover`.
-- Undo stores JSON snapshots (title, cards, filter, progress mode), capped at 40. Motion and sound are not in that snapshot.
-- Drag-and-drop uses the HTML5 drag events in this file. The insertion line is `#dropLine` (2px, outside `#board` so a re-render does not remove it).
-- The archive control is a button with no click behaviour. Repeat stores the string `"Weekly"` or `null` and does not schedule anything.
-- There is no router, API, auth, or persistence layer. Do not document those as present.
+- One board state object, updated by `apply()`. Undo stores up to 40 snapshots of title, cards, filter, and progress mode. Motion and sound are not in that snapshot. The undo stack is not written to `localStorage`.
+- Drag uses pointer events on the board, for mouse and touch. The insertion line is `#dropLine`.
+- The archive control is a button with no action. Repeat stores `"Weekly"` or `null` and does not schedule anything.
+- There is no router, API, or auth. Do not document those as present.
 
 Details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/CODEBASE_GUIDE.md](docs/CODEBASE_GUIDE.md), decisions in [docs/adr/](docs/adr/).
 
 ## Testing and validation
 
-After a UI change, reload the mockup and use the affected control: click, type, drag, and check the other column or the open card if they share the same state. Also check a narrow window if layout changed (the board stacks under 980px).
+`npm test` covers the movement rules, pick order, undo, and import refusal. It does not click the page.
 
-There is no automated test suite. Say what you exercised in the browser and what you only inspected in source.
+After a UI change, reload the app and use the affected control: click, type, drag, and check the other column or the open card if they share the same state. Also check a narrow window if layout changed (the board stacks under 980px). Say what you exercised in the browser and what the unit tests covered.
 
 ## Documentation
 

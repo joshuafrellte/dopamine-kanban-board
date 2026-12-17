@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest"
+import { apply, dueInfo, emptyBoard, parseSaved, styleOf, toSaved } from "./rules.ts"
+import type { Card } from "./types.ts"
+
+function step(id: string, done = false): Card["subtasks"][number] {
+  return { id, title: id, done }
+}
+
+function task(partial: Partial<Card> & Pick<Card, "id" | "column" | "title">): Card {
+  return {
+    category: "Personal",
+    color: "pink",
+    priority: null,
+    due: null,
+    progressStyle: "segments",
+    tiny: "",
+    notes: "",
+    repeat: null,
+    showAll: false,
+    subtasks: [],
+    ...partial,
+  }
+}
+
+function board(cards: Card[]) {
+  return { ...emptyBoard(true), cards }
+}
+
+const today = new Date(2026, 11, 18)
+
+describe("due labels", () => {
+  it("names today, tomorrow, the next weekday, and an overdue date", () => {
+    expect(dueInfo("2026-12-18", today)?.badge).toBe("Due today")
+    expect(dueInfo("2026-12-19", today)?.badge).toBe("Due tomorrow!")
+    expect(dueInfo("2026-12-20", today)?.badge).toBe("Due Sunday")
+    expect(dueInfo("2026-12-21", today)?.badge).toBeNull()
+    expect(dueInfo("2026-12-17", today)?.badge).toMatch(/^Due /)
+    expect(dueInfo(null, today)).toBeNull()
+  })
+})
+
+describe("progress style", () => {
+  it("lets the board setting override the card, and uses percent past ten steps", () => {
+    const card = task({ id: "a", column: "todo", title: "A", progressStyle: "segments" })
+    expect(styleOf(card, null)).toBe("segments")
+    expect(styleOf(card, "percent")).toBe("percent")
+    const many = task({
+      id: "b",
+      column: "todo",
+      title: "B",
+      subtasks: Array.from({ length: 11 }, (_, i) => step("s" + i)),
+    })
+    expect(styleOf(many, null)).toBe("percent")
+    expect(styleOf({ ...card, progressStyle: "percent" }, null)).toBe("percent")
+  })
+})
+
+describe("column movement", () => {
+  it("moves to Doing only when a check makes the completed count exactly 1", () => {
+    const start = board([
+      task({ id: "a", column: "todo", title: "Write", subtasks: [step("1"), step("2")] }),
+    ])
+    const once = apply(start, { type: "toggleSub", cardId: "a", subId: "1" })
+    expect(once.state.cards[0].column).toBe("doing")
+    expect(once.sound).toBe("tick")
+    expect(once.say).toBe("Write moved to Doing.")
+    const twice = apply(once.state, { type: "toggleSub", cardId: "a", subId: "2" })
+    expect(twice.state.cards[0].column).toBe("doing")
+    expect(twice.say).toBe("Write is ready to move to Done.")
+    expect(twice.state.cards[0].column).not.toBe("done")
+  })
+
+  it("does not move a To do card that already has one step done", () => {
+    const start = board([
+      task({
+        id: "net",
+        column: "todo",
+        title: "Network",
+        subtasks: [step("1", true), step("2")],
+      }),
+    ])
+    const next = apply(start, { type: "toggleSub", cardId: "net", subId: "2" })
+    expect(next.state.cards[0].column).toBe("todo")
+  })
+
+  it("does not send a card backward when a step is unchecked", () => {
+    const start = board([
+      task({ id: "a", column: "doing", title: "Write", subtasks: [step("1", true), step("2")] }),
+    ])
+    const next = apply(start, { type: "toggleSub", cardId: "a", subId: "1" })
+    expect(next.state.cards[0].column).toBe("doing")
+    expect(next.sound).toBeUndefined()
+  })
+
+  it("puts a finished card at the top of Done and leaves undo able to restore it", () => {
+    const start = board([
+      task({ id: "a", column: "doing", title: "Write", subtasks: [step("1", true)] }),
+      task({ id: "old", column: "done", title: "Old" }),
+    ])
+    const done = apply(start, { type: "finish", id: "a" })
+    expect(done.state.cards.map((card) => card.id)).toEqual(["a", "old"])
+    expect(done.state.cards.find((card) => card.id === "a")?.column).toBe("done")
+    expect(done.sound).toBe("done")
+    expect(done.state.openId).toBeNull()
+    const back = apply(done.state, { type: "undo" })
+    expect(back.state.cards.find((card) => card.id === "a")?.column).toBe("doing")
+  })
+
+  it("ignores a drop on the current slot", () => {
+    const start = board([
+      task({ id: "a", column: "todo", title: "A" }),
+      task({ id: "b", column: "todo", title: "B" }),
+    ])
+    const same = apply(start, { type: "moveCard", id: "b", column: "todo", beforeId: null })
+    expect(same.state).toBe(start)
+    const moved = apply(start, { type: "moveCard", id: "b", column: "todo", beforeId: "a" })
+    expect(moved.state.cards.map((card) => card.id)).toEqual(["b", "a"])
+    expect(moved.state.history).toHaveLength(1)
+  })
+})
+
+describe("pick for me", () => {
+  it("prefers a sooner due date, then a higher priority, and does not reorder", () => {
+    const start = board([
+      task({ id: "later", column: "todo", title: "Later", due: "2026-12-20", priority: "high" }),
+      task({ id: "soon", column: "todo", title: "Soon", due: "2026-12-18", priority: "low" }),
+      task({ id: "none", column: "todo", title: "None", priority: "high" }),
+    ])
+    const picked = apply(start, { type: "pick" })
+    expect(picked.state.pickedId).toBe("soon")
+    expect(picked.state.cards.map((card) => card.id)).toEqual(["later", "soon", "none"])
+    const tied = board([
+      task({ id: "low", column: "todo", title: "Low", due: "2026-12-18", priority: "low" }),
+      task({ id: "high", column: "todo", title: "High", due: "2026-12-18", priority: "high" }),
+    ])
+    expect(apply(tied, { type: "pick" }).state.pickedId).toBe("high")
+    expect(apply(board([]), { type: "pick" }).say).toBe("To do is clear.")
+  })
+})
+
+describe("edits and undo", () => {
+  it("keeps one undo step for a typing session and restores the previous title", () => {
+    let state = board([task({ id: "a", column: "todo", title: "Write" })])
+    state = apply(state, { type: "open", id: "a" }).state
+    state = apply(state, { type: "pushHistory" }).state
+    state = apply(state, { type: "setField", field: "title", value: "Rewrite" }).state
+    expect(state.history).toHaveLength(1)
+    state = apply(state, { type: "undo" }).state
+    expect(state.cards[0].title).toBe("Write")
+  })
+
+  it("deletes a card and can undo it", () => {
+    let state = board([task({ id: "a", column: "todo", title: "Write" })])
+    state = apply(state, { type: "open", id: "a" }).state
+    const deleted = apply(state, { type: "deleteCard" })
+    expect(deleted.state.cards).toHaveLength(0)
+    expect(deleted.state.openId).toBeNull()
+    expect(apply(deleted.state, { type: "undo" }).state.cards[0].title).toBe("Write")
+  })
+
+  it("does not undo motion", () => {
+    let state = board([task({ id: "a", column: "todo", title: "Write" })])
+    state = apply(state, { type: "renameBoard", title: "Other" }).state
+    state = apply(state, { type: "toggleMotion" }).state
+    const undone = apply(state, { type: "undo" })
+    expect(undone.state.title).toBe("My board")
+    expect(undone.state.motion).toBe(false)
+  })
+
+  it("caps history at 40", () => {
+    let state = board([task({ id: "a", column: "todo", title: "Write" })])
+    state = apply(state, { type: "open", id: "a" }).state
+    for (let i = 0; i < 45; i++) state = apply(state, { type: "pushHistory" }).state
+    expect(state.history).toHaveLength(40)
+  })
+})
+
+describe("import", () => {
+  it("refuses a file that is not this shape", () => {
+    expect(parseSaved(null)).toBeNull()
+    expect(parseSaved({ version: 2 })).toBeNull()
+    expect(parseSaved({ ...toSaved(emptyBoard(true)), cards: [{ id: "a" }] })).toBeNull()
+    const dup = toSaved(board([task({ id: "a", column: "todo", title: "A" })]))
+    dup.cards.push({ ...dup.cards[0] })
+    expect(parseSaved(dup)).toBeNull()
+  })
+
+  it("replaces the board and keeps the previous one on the undo stack", () => {
+    const start = board([task({ id: "a", column: "todo", title: "Write" })])
+    const incoming = toSaved({
+      ...emptyBoard(false),
+      title: "Imported",
+      sound: true,
+      cards: [task({ id: "b", column: "doing", title: "Brought" })],
+    })
+    const next = apply(start, { type: "importBoard", saved: incoming })
+    expect(next.state.title).toBe("Imported")
+    expect(next.state.cards.map((card) => card.id)).toEqual(["b"])
+    expect(next.state.sound).toBe(true)
+    const back = apply(next.state, { type: "undo" })
+    expect(back.state.title).toBe("My board")
+    expect(back.state.cards[0].id).toBe("a")
+    expect(back.state.sound).toBe(true)
+  })
+})

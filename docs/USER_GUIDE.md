@@ -1,10 +1,12 @@
 # Using the board
 
-This is a mockup of a colourful kanban. It is meant to be usable by people with ADHD, and by anyone else who wants a task to feel finished when it moves forward. The bright columns, chunky pixels, and the hop when a card lands are there so that moment is obvious. They are a design choice, not a medical treatment. The notes behind that choice, with links, are in the [design record](adr/0006-adhd-reward.md). Fuller click sounds are still to come. Turn **Sound** on in settings if you want the temporary beeps.
+This is a colourful kanban. It is meant to be usable by people with ADHD, and by anyone else who wants a task to feel finished when it moves forward. The bright columns, chunky pixels, and the hop when a card lands are there so that moment is obvious. They are a design choice, not a medical treatment. The notes behind that choice, with links, are in the [design record](adr/0006-adhd-reward.md). Fuller click sounds are still to come. Turn **Sound** on in settings if you want the temporary beeps.
 
-Nothing is saved. Refresh the page and the sample board comes back, including the name “My board”. There is no account to create.
+The app remembers the board in this browser. Closing the tab does not wipe it. There is no account. Another computer, or a cleared site storage, starts from the sample again unless you import a file you exported.
 
-Open `mockup/index.html`. The page needs a network connection only to load its fonts. The board still works offline, with plainer type.
+The older page at `mockup/index.html` is a prototype. It still forgets every edit on refresh, and it cannot add, rename, or delete steps.
+
+From the `web` folder, run `npm install` once, then `npm run dev`, and open the address it prints.
 
 ## What’s on the page
 
@@ -14,7 +16,7 @@ Open `mockup/index.html`. The page needs a network connection only to load its f
 - **Pick for me** (the die) sits on To do. **Archive** (the box) sits on Done. The box does not do anything yet.
 - Hover a picture-button to see its name.
 
-On a narrow window the columns sit one under another.
+On a narrow window the columns sit one under another. A card can be dragged with a mouse or a finger.
 
 ## Tasks
 
@@ -24,11 +26,19 @@ Each card has a folder tab with its category (for example IT188 or Personal) and
 - **Doing** cards are open on the board. They list steps. If there are more than five, **show N more** reveals the rest.
 - Click a card (not a checkbox or button) to open it. Press Escape or **Close**, or click the dim area around it, to leave.
 
-The sample board already has tasks. You cannot add, rename, or delete individual steps, and you cannot delete a card.
+The first visit starts from a sample board. After that, what you see is what this browser saved.
 
 ### Add a task
 
 Press the green plus. A “New task” card appears at the top of To do, in the Personal category. If that name is taken, the next one is “New task 2”, and so on. Open it to rename it (up to 80 characters). If you clear the title and leave the field, it becomes “New task” again.
+
+### Steps
+
+On the open card, **Add a step** appends a step named “New step” (then “New step 2”, and so on). Edit the name in the row. **×** removes that step. An empty name becomes “New step” when you leave the field.
+
+### Delete a card
+
+On the open card, press **Delete**. The card leaves the board. Undo puts it back. There is no extra confirm.
 
 ### Move work along
 
@@ -38,7 +48,7 @@ Press the green plus. A “New task” card appears at the top of To do, in the 
 
 ### Drag
 
-Grab a card by its body, not by a checkbox or button. A black line shows where it will land: above a card, between cards, or at the bottom. Drop it. Dropping it on its current slot changes nothing.
+Grab a card by its body, not by a checkbox or button. A black line shows where it will land: above a card, between cards, or at the bottom. Drop it. Dropping it on its current slot changes nothing. The same gesture works with a finger.
 
 ### Pick for me
 
@@ -49,7 +59,7 @@ Press the die. One To do card hops. The board prefers a sooner due date, then Hi
 - **Tiny first step** — a short note to yourself.
 - **Priority** — press to cycle High, Medium, Low, and none.
 - **Due date** — press the button and use the date picker. Clearing the date removes it.
-- **Repeat** — press to mark the card Weekly, press again to clear it. The mockup does not create the next occurrence.
+- **Repeat** — press to mark the card Weekly, press again to clear it. The app does not create the next occurrence.
 - **Card colour** — press to cycle the preset colours.
 - **Notes and links** — plain text. Pasted links stay text; they are not opened as links.
 
@@ -57,11 +67,11 @@ Collapsed cards show a yellow due badge for today (“Due today”), tomorrow (�
 
 ## Filter
 
-Press the funnel and choose a category, or **All**. Categories are the tabs already on cards. A chip under the toolbar shows the active filter; press the chip to clear it. Columns with no match say “Nothing in this filter.”
+Press the funnel and choose a category, or **All**. Categories are the tabs already on cards. A chip under the toolbar shows the active filter; press the chip to clear it. Columns with no match say “Nothing in this filter.” New cards are always Personal. There is no screen for renaming a category everywhere.
 
 ## Undo
 
-Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, filter, and progress style. It does not redo, and it does not restore the motion or sound switches. The button looks faded when there is nothing to undo. About forty changes are kept.
+Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, filter, and progress style. It does not redo, and it does not restore the motion or sound switches. The button looks faded when there is nothing to undo. About forty changes are kept. They last for this visit only. Refresh keeps the board and clears the undo stack.
 
 ## Rename the board
 
@@ -72,26 +82,29 @@ Press the pencil, type up to 18 characters, and press Enter or click away. Escap
 Press the gear.
 
 - **Progress** — **Blocks** draws one segment per step. **Percent** draws one bar. Press the active choice again to let each card decide. Cards with more than ten steps always use a percent bar when you have not forced a style.
-- **Motion** — turns hover, settle, and the confetti burst on or off. If your system asks for reduced motion, motion starts off.
+- **Motion** — turns hover, settle, and the pixel burst on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved.
 - **Sound** — off until you turn it on. A short tick plays when you check a step. A short three-note chime plays when you move a card to Done. Unchecking is silent.
+- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion and sound from the file stay even if you undo the cards.
 
 ## Troubleshooting
 
 | What you see | What it means |
 | --- | --- |
-| Edits vanished after a refresh | Expected. This mockup does not save. |
+| The sample board is back | This browser had no save, or site data was cleared. Import a file if you exported one. |
 | Undo does nothing while typing | Ctrl+Z edits the text. Click outside the field, then undo. |
+| Undo does nothing after a refresh | The undo stack is not saved. The board itself is. |
 | Archive does nothing | The button is only visual. |
 | A To do card did not move when you checked a step | It moves only the first time a step becomes the card’s only completed step. If one step was already done, check marks stay and the card stays put. Drag it, or move it with **Move to Done** once every step is checked. |
 | The title or headings look plain | The pixel fonts did not load. Check the network, then reload. |
 | Columns are in one stack | The window is under 980 pixels wide. Widen it for three columns. |
+| “That file is not a board.” | The import is not the JSON this app exports. |
 
 ## Questions
 
-**Is my work stored?** No.
+**Is my work stored?** Yes, in this browser, until site data is cleared. Export a file if you want a copy you can move.
 
 **Can I sign in?** No.
 
 **Can I get finished cards back from the archive box?** No. Done cards stay in the Done column. The box has no action.
 
-**Why is there no score or streak?** The card itself moves. That change is the reward, in the moment, instead of a point total. Colour and sound are part of making that moment noticeable. The research that choice leans on, and the limits of it, are in the [design record](adr/0006-adhd-reward.md). The richer click-and-move sounds are not in this mockup yet.
+**Why is there no score or streak?** The card itself moves. That change is the reward, in the moment, instead of a point total. Colour and sound are part of making that moment noticeable. The research that choice leans on, and the limits of it, are in the [design record](adr/0006-adhd-reward.md). The richer click-and-move sounds are not in this app yet.

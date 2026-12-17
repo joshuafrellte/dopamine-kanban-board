@@ -25,3 +25,4 @@ A mockup that always reopens on the same sample is predictable to demo and to ed
 - Closing or refreshing the tab drops edits. The user guide states that.
 - Undo cannot outlive the tab, and it does not include motion or sound toggles (those flags are omitted from the snapshot on purpose in `pushHistory`).
 - Adding storage later is a new decision, not a bugfix. There is no hidden save format to stay compatible with.
+- The app in `web/` made that decision in [ADR 0007](0007-browser-save.md). This record still describes the prototype only.

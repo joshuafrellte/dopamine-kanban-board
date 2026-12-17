@@ -4,6 +4,8 @@ Dates below are 18 December 2026. The original plan was discussed in chat. It wa
 
 **Planned** means agreed in that conversation and not built. **Implemented** means the current source does it. **Verified** means someone used it in a browser, not only read the code. This documentation pass re-read the source on 18 December 2026. It did not re-run drag, undo, or filter. Those were exercised in the browser during the mockup session the same day, and the source still matches that behaviour.
 
+The sections through “How to tell the three states apart” describe the prototype in `mockup/index.html`. The app in `web/` is a later pass the same day. It is summarised under [The app](#the-app). Questions that are still open, and must not be invented while coding, are under [Open design](#open-design-do-not-invent).
+
 ## Why it looks like this
 
 The product owner asked for an ADHD-friendly kanban: playful, colourful, and 8-bit, with tactile sound still to come, so that checking a step and moving a card through To do, Doing, and Done feels satisfying. The board stays a kanban. There is no score, rank, streak, or collectible.
@@ -67,6 +69,34 @@ A kanban that stays obviously a kanban. Progress should feel good. No scores, ra
 - Undo does not cover motion, sound, or opening and closing the card. Ctrl+Z / Cmd+Z is ignored while an input or textarea is focused. Shift+Ctrl+Z is not redo. There is no redo stack.
 - Below 980px the three columns stack. Drag still uses mouse drag events; touch dragging is not implemented.
 - `mockup/icons/__pycache__/` is a leftover from a deleted icon-drawing script. Nothing in the page reads it.
+
+## The app
+
+Built in `web/` on 18 December 2026, after the prototype. Firebase and Google sign-in were not part of this pass.
+
+| Piece | Status |
+| --- | --- |
+| React, TypeScript, Vite port of the board, the column rules, undo, filter, settings, Pick for me, and the placeholder beeps | Implemented. Checked in the browser the same day: first check moves To do to Doing, Move to Done is manual, filter chip, settings percent, add, delete, undo, and a pointer drag into Doing. |
+| Save on each change in `localStorage` (`dopamine-kanban-v1`) | Implemented. A reload kept an added card and a card that had been moved to Done. Undo was empty after that reload. Shape: [docs/adr/0007-browser-save.md](docs/adr/0007-browser-save.md). |
+| Export and import of that same JSON | Implemented in Settings. Import of a bad file is refused by `parseSaved`, which the unit tests cover. The happy-path file was not round-tripped in the browser in this pass. |
+| Add, rename, and remove a step; delete a card | Implemented. Add a step and delete-then-undo were used in the browser. |
+| Pointer drag for mouse and touch, columns stacking under 980px | Implemented. A synthesized pointer drag moved a card. At 390px wide the three columns stacked. A finger was not used. |
+| Vitest for movement, pick order, undo, and import refusal | Implemented (`npm test`). |
+| Archive behaviour, a Weekly scheduler, a category editor, opening links, tactile sounds, accounts | Not built. See the next section. |
+
+The prototype file was not given these features. It still resets on refresh.
+
+## Open design, do not invent
+
+These were left undesigned on purpose. The controls that exist today stay as they are until someone decides the open point. Do not fill them in as a side effect of other work.
+
+- **Archive.** The Done column shows a box button and it does nothing. Still open: whether a card leaves Done, where it goes, and whether it can come back.
+- **Weekly repeat.** The open card can say Weekly or nothing. Nothing is scheduled. Still open: when the next card appears, and whether its steps reset.
+- **Categories.** A new card is Personal. The filter lists the category strings already on cards. Still open: typing a category on one card, versus a list that renames every card using that name.
+- **Notes and links.** The field is plain text. A pasted link is not opened. Still open: how a link should open.
+- **Tactile sound.** Checking a step plays a short beep and Done plays a short chime, only after Sound is turned on. Still open: which other actions make a noise, and whether those are samples or tones. The reason sound is wanted at all is [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). These beeps are not that design.
+
+Scores, streaks, ranks, collectibles, a setup wizard, and a native or PWA install stay out of the product unless someone asks again.
 
 ## How to tell the three states apart
 

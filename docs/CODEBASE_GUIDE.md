@@ -1,6 +1,6 @@
 # Codebase guide
 
-The repository is the mockup and these docs. There is no `src/`, no `package.json`, and no test directory. A `.git` directory was not present when this guide was written.
+The app lives in `web/`. The prototype and the icons live in `mockup/`. Docs are beside them.
 
 ```text
 README.md
@@ -11,8 +11,22 @@ docs/
   ARCHITECTURE.md
   CODEBASE_GUIDE.md
   adr/
+web/
+  package.json
+  index.html          fonts and the root node
+  src/main.tsx
+  src/App.tsx
+  src/styles.css
+  src/audio.ts        placeholder beeps and the finish burst
+  src/icons.ts        imports mockup/icons
+  src/model/rules.ts  board rules, undo, import check
+  src/model/rules.test.ts
+  src/model/sample.ts
+  src/model/storage.ts
+  src/state/          provider and context
+  src/components/     header, board, card, open card, logo
 mockup/
-  index.html          markup, CSS, and all behaviour
+  index.html          prototype only; still resets on refresh
   icons/
     plus.svg          add
     funnel.svg        filter
@@ -21,48 +35,33 @@ mockup/
     pencil.svg        rename
     die.svg           pick for me
     archive.svg       visual only
-    __pycache__/      leftover bytecode from a deleted generator; unused
 ```
 
-## `mockup/index.html`
-
-| Region | Lines (approx.) | What it owns |
-| --- | --- | --- |
-| `<style>` | 10–477 | Tokens, layout, cards, sheet, motion, the 980px stack. |
-| Header markup | 494–536 | Logo SVG, pencil, add, filter, undo, settings, popover. |
-| Board shell | 534–540 | `#chips`, `#board`, `#dropLine`, `#sheet`, `#status` (screen-reader live region). |
-| Palette and sample data | 543–619 | `COLORS`, `state`, the seven sample cards. |
-| Render helpers | 621–852 | Cards, columns, sheet, filter and settings menus. |
-| Paint and undo | 868–921 | `setLogo`, `render`, `pushHistory`, `undo`. |
-| Moves and add | 923–1061 | Drag commit, first-check move, finish, pick, add, rename. |
-| Menus and board events | 1063–1216 | Filter, settings, chip, click, checkbox, keyboard open, drag. |
-| Sheet events | 1218–1288 | Close, cycle fields, date, text, Escape, Ctrl/Cmd+Z. |
-| Sound and burst | 1290–1336 | Web Audio and the 10-pixel finish burst. |
-
-Line numbers drift. Search for the function name.
+`mockup/icons/__pycache__/` is leftover bytecode from a deleted generator, if it is still on disk. Nothing reads it.
 
 ## Where to put a change
 
-Until there is a separate app, every feature lands in `mockup/index.html`.
-
-- **New card field:** add it in `card()`, include it in the object `pushHistory` already serializes (`state.cards` is snapshotted whole), and render it from `sheetHTML` or `cardHTML`.
-- **A new toolbar control:** button in the header, icon SVG in `mockup/icons/`, `src` with a new `?v=` if you replace an existing file. Wire the click next to the other toolbar listeners.
-- **Something that must survive refresh:** there is no data-access module. Adding `localStorage` (or anything else) is a new decision; it is not a gap to quietly fill. See [adr/0002-in-memory-state.md](adr/0002-in-memory-state.md).
-- **Business rules** such as when a card changes column live in `toggleSub`, `finish`, and `moveCard`. Do not duplicate them in the HTML helpers.
-- **There are no API handlers.**
+- **A new card field:** add it on the card type, in `parseCard` so import accepts it, in the sample if the sample should show it, and in the open card. `pushHistory` already snapshots the whole card list.
+- **A new toolbar control:** button in `Header`, icon SVG in `mockup/icons/`, and a new import in `src/icons.ts`.
+- **A column rule:** `apply()` in `src/model/rules.ts`, plus a test in `rules.test.ts`. Do not copy the rule into a component.
+- **Save shape:** [adr/0007-browser-save.md](adr/0007-browser-save.md). Bump the version in `parseSaved` if the JSON changes in a way old files cannot satisfy.
+- **The prototype:** only when the task is about `mockup/index.html`. It does not import the app.
 
 ## Dependencies between pieces
 
-- `render()` calls `boardHTML`, `sheetHTML`, `popoverHTML`, and `setLogo`. Those call `visible`, `cardHTML`, `dueInfo`, `styleOf`, `esc`.
-- `boardHTML` rebuilds the die and archive buttons, so listeners must stay on `#board` (delegation). `#pick` is not a stable node across renders.
-- `toggleSub` and the sheet checkbox handler both end in `toggleSub`. The sheet and the Doing column show the same `subtasks` array.
-- Drag uses the module-level `dragId` because `dataTransfer.getData` is unreliable except on drop. `suppressClick` swallows the click that follows a drag.
-- `finish` calls `placeInColumn`, which inserts at the first card already in that column (the top of the column), not at the visual drop slot. Drag uses `moveCard` instead, which can insert before a chosen card or after the last card in the column.
+- Views call `act()`, which calls `apply()` and then plays sound or the burst.
+- Doing cards and the open card both render `card.subtasks`.
+- Drag asks `moveCard` for a column and a `beforeId`. `sameSlot` skips a drop that would not change order, and that drop does not push undo.
+- `finish` inserts at the first card already in Done (the top of the column). Drag to Done uses the drop slot instead.
 
 ## Icons
 
-Each file is one SVG, `viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, pixels as `<rect>` elements. The page does not run a generator. `__pycache__` can be deleted; the page will not notice.
+Each file is one SVG, `viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, pixels as `<rect>` elements. The app does not run a generator.
 
 ## Docs
 
-User steps: [USER_GUIDE.md](USER_GUIDE.md). Runtime structure: [ARCHITECTURE.md](ARCHITECTURE.md). What not to claim is built: [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md).
+User steps: [USER_GUIDE.md](USER_GUIDE.md). Runtime structure: [ARCHITECTURE.md](ARCHITECTURE.md). What not to claim is built, and the open questions: [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md).
+
+## Commands
+
+From `web/`: `npm run dev`, `npm test`, `npm run build`, `npm run lint`.
