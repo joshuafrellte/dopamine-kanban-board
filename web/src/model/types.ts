@@ -34,6 +34,7 @@ export interface Card {
   repeat: Repeat | null
   showAll: boolean
   subtasks: Subtask[]
+  fresh?: boolean
 }
 
 export interface Snapshot {

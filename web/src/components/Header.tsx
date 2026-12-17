@@ -58,15 +58,6 @@ export function Header() {
       <div className="tools">
         <button
           type="button"
-          className="icon add"
-          data-tip="Add a task"
-          aria-label="Add a task"
-          onClick={() => act({ type: "add" })}
-        >
-          <img src={icons.plus} alt="" />
-        </button>
-        <button
-          type="button"
           className="icon"
           id="filterBtn"
           data-tip="Filter"

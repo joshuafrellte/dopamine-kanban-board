@@ -103,10 +103,6 @@ h1.logo text { font-family: "Press Start 2P", monospace; }
   pointer-events: none;
 }
 .icon.pencil img { transform: translateY(-6px); }
-.icon.add img {
-  transform: scale(0.75);
-  transform-origin: top center;
-}
 .icon.undo img { transform: translate(3px, -1px); }
 .icon.gear img {
   transform: translateX(-6px) scale(0.75);
@@ -115,7 +111,6 @@ h1.logo text { font-family: "Press Start 2P", monospace; }
 .icon:disabled { opacity: 0.35; cursor: default; }
 body.motion .icon:not(:disabled):hover img { transform: translateY(-2px); }
 body.motion .icon.pencil:not(:disabled):hover img { transform: translateY(-8px); }
-body.motion .icon.add:not(:disabled):hover img { transform: translateY(-2px) scale(0.75); }
 body.motion .icon.undo:not(:disabled):hover img { transform: translate(3px, -3px); }
 body.motion .icon.gear:not(:disabled):hover img { transform: translate(-6px, -2px) scale(0.75); }
 .icon:hover::after, .icon:focus-visible::after {
@@ -254,6 +249,59 @@ body.motion .btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0
   touch-action: none;
 }
 .card:active { cursor: grabbing; }
+.add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 48px;
+  padding: 0;
+  border: 3px solid var(--ink);
+  background: #3cbf4a;
+  box-shadow:
+    inset 3px 3px 0 #c6f5a4,
+    inset -3px -3px 0 #1c7a32,
+    4px 4px 0 var(--ink);
+  cursor: pointer;
+}
+.add-btn .plus {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+.add-btn .plus::before,
+.add-btn .plus::after {
+  content: "";
+  position: absolute;
+  background: var(--ink);
+}
+.add-btn .plus::before {
+  left: 9px;
+  top: 0;
+  width: 6px;
+  height: 24px;
+}
+.add-btn .plus::after {
+  left: 0;
+  top: 9px;
+  width: 24px;
+  height: 6px;
+}
+body.motion .add-btn:hover {
+  transform: translate(-1px, -1px);
+  box-shadow:
+    inset 3px 3px 0 #c6f5a4,
+    inset -3px -3px 0 #1c7a32,
+    5px 5px 0 var(--ink);
+}
+.add-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow:
+    inset 3px 3px 0 #c6f5a4,
+    inset -3px -3px 0 #1c7a32;
+}
+body.dragging .add-btn:hover { transform: none; }
 body.motion .card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
 .card.dragging { opacity: 0.45; }
 body.dragging { user-select: none; }
@@ -402,14 +450,37 @@ body.motion .sub input.just:checked { animation: tick 0.16s ease-out; }
 }
 .sheet-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
+.close-x {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+.close-x img {
+  width: 16px;
+  height: 16px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+body.motion .close-x:hover img { transform: translateY(-2px); }
 .eyebrow {
-  margin: 6px 0 0;
+  margin: 0;
   font-family: "Pixelify Sans", monospace;
   font-size: 18px;
+  line-height: 1;
 }
 .sheet-title {
   display: block;
@@ -611,7 +682,64 @@ body.motion .swatch[aria-selected="true"]:hover {
   padding: 0 2px;
 }
 .add-step { display: inline-block; margin-top: 8px; }
-.delete { margin-top: 12px; }
+.delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  background: #ff3b3b;
+  min-height: 48px;
+  padding: 6px;
+}
+.delete img,
+.choice img {
+  width: 32px;
+  height: 32px;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.confirm {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgba(26, 18, 12, 0.45);
+}
+.confirm-card {
+  width: min(380px, 100%);
+  background: var(--paper);
+  border: 4px solid var(--ink);
+  box-shadow: 8px 8px 0 var(--ink);
+  padding: 22px 18px 18px;
+}
+.confirm-card p {
+  margin: 0 0 18px;
+  font-family: "Pixelify Sans", monospace;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+.confirm-actions { display: flex; gap: 12px; }
+.choice {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--ink);
+  cursor: pointer;
+}
+.choice.back { background: #3d8bfd; }
+.choice.trash { background: #ff3b3b; }
+body.motion .choice:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
+.choice:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
 .file-row { display: flex; flex-direction: column; gap: 8px; }
 .file-row .btn { text-align: center; }
 

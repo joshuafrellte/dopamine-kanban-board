@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { icons } from "../icons.ts"
 import { COLORS } from "../model/palette.ts"
 import { dueInfo, isReady, priorityLabel, repeatLabel } from "../model/rules.ts"
 import { useBoard } from "../state/context.ts"
@@ -12,9 +13,12 @@ export function Sheet() {
   const marked = useRef(new Set<string>())
   const [menu, setMenu] = useState<null | "due" | "repeat" | "color">(null)
   const [menuCard, setMenuCard] = useState(state.openId)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const cancelRef = useRef<HTMLButtonElement>(null)
   if (menuCard !== state.openId) {
     setMenuCard(state.openId)
     setMenu(null)
+    setConfirmDelete(false)
   }
 
   useEffect(() => {
@@ -37,10 +41,31 @@ export function Sheet() {
     return () => document.removeEventListener("keydown", onKey, true)
   }, [menu])
 
+  useEffect(() => {
+    if (!confirmDelete) return
+    cancelRef.current?.focus()
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      setConfirmDelete(false)
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+  }, [confirmDelete])
+
   if (!card) return null
   const color = COLORS[card.color]
   const due = dueInfo(card.due)
   const ready = isReady(card)
+
+  function askDelete() {
+    if (card?.fresh) {
+      act({ type: "deleteCard" })
+      return
+    }
+    setConfirmDelete(true)
+  }
 
   function mark(field: string) {
     if (marked.current.has(field)) return
@@ -49,6 +74,7 @@ export function Sheet() {
   }
 
   return (
+    <>
     <div
       className="sheet"
       onClick={(event) => {
@@ -69,8 +95,8 @@ export function Sheet() {
       >
         <div className="sheet-top">
           <p className="eyebrow">{card.category}</p>
-          <button ref={closeRef} type="button" className="btn" onClick={() => act({ type: "close" })}>
-            Close
+          <button ref={closeRef} type="button" className="close-x" aria-label="Close" onClick={() => act({ type: "close" })}>
+            <img src={icons.x} alt="" />
           </button>
         </div>
         <input
@@ -238,10 +264,37 @@ export function Sheet() {
             Move to Done
           </button>
         )}
-        <button type="button" className="btn wide delete" onClick={() => act({ type: "deleteCard" })}>
-          Delete
+        <button type="button" className="btn wide delete" aria-label="Delete" onClick={askDelete}>
+          <img src={icons.trash} alt="" />
         </button>
       </div>
     </div>
+    {confirmDelete && (
+      <div
+        className="confirm"
+        onClick={(event) => {
+          if (event.target === event.currentTarget) setConfirmDelete(false)
+        }}
+      >
+        <div className="confirm-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+          <p id="confirmTitle">Are you sure you want to delete this task?</p>
+          <div className="confirm-actions">
+            <button
+              ref={cancelRef}
+              type="button"
+              className="choice back"
+              aria-label="Cancel"
+              onClick={() => setConfirmDelete(false)}
+            >
+              <img src={icons.back} alt="" />
+            </button>
+            <button type="button" className="choice trash" aria-label="Confirm" onClick={() => act({ type: "deleteCard" })}>
+              <img src={icons.trash} alt="" />
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   )
 }

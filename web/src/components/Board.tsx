@@ -191,6 +191,11 @@ export function Board() {
                 ) : (
                   <p className="empty">{state.filter ? "Nothing in this filter." : "Drop a card here."}</p>
                 )}
+                {col.id === "todo" && (
+                  <button type="button" className="add-btn" aria-label="Add a task" onClick={() => act({ type: "add" })}>
+                    <span className="plus" aria-hidden="true" />
+                  </button>
+                )}
               </div>
             </section>
           )

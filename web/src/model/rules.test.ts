@@ -158,6 +158,21 @@ describe("edits and undo", () => {
     expect(apply(deleted.state, { type: "undo" }).state.cards[0].title).toBe("Write")
   })
 
+  it("adds a task at the bottom of To do and keeps it fresh until it changes", () => {
+    let state = board([
+      task({ id: "a", column: "todo", title: "First" }),
+      task({ id: "b", column: "doing", title: "Busy" }),
+    ])
+    state = apply(state, { type: "add" }).state
+    expect(state.cards.map((card) => card.title)).toEqual(["First", "New task", "Busy"])
+    expect(state.cards[1].fresh).toBe(true)
+    state = apply(state, { type: "open", id: state.cards[1].id }).state
+    state = apply(state, { type: "normalizeTitle" }).state
+    expect(state.cards[1].fresh).toBe(true)
+    state = apply(state, { type: "setField", field: "title", value: "Named" }).state
+    expect(state.cards[1].fresh).toBe(false)
+  })
+
   it("does not undo motion", () => {
     let state = board([task({ id: "a", column: "todo", title: "Write" })])
     state = apply(state, { type: "renameBoard", title: "Other" }).state

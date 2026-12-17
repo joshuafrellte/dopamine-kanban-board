@@ -162,7 +162,7 @@ export function placeInColumn(cards: Card[], id: string, column: ColumnId): Card
   const item = cards.find((card) => card.id === id)
   if (!item) return cards
   const rest = cards.filter((card) => card.id !== id)
-  const moved = { ...item, column }
+  const moved = { ...item, column, ...(item.fresh ? { fresh: false } : {}) }
   const at = rest.findIndex((card) => card.column === column)
   if (at < 0) return [...rest, moved]
   return [...rest.slice(0, at), moved, ...rest.slice(at)]
@@ -199,10 +199,46 @@ function pickScore(card: Card): number {
   return dueN * 10 + priority
 }
 
+function sameRepeat(a: Repeat | null, b: Repeat | null): boolean {
+  if (a === b) return true
+  if (!a || !b || a.kind !== b.kind) return false
+  return a.kind !== "days" || b.kind !== "days" || a.n === b.n
+}
+
+function sameContent(a: Card, b: Card): boolean {
+  if (
+    a.column !== b.column ||
+    a.title !== b.title ||
+    a.category !== b.category ||
+    a.color !== b.color ||
+    a.priority !== b.priority ||
+    a.due !== b.due ||
+    a.progressStyle !== b.progressStyle ||
+    a.tiny !== b.tiny ||
+    a.notes !== b.notes ||
+    !sameRepeat(a.repeat, b.repeat) ||
+    a.subtasks.length !== b.subtasks.length
+  ) {
+    return false
+  }
+  return a.subtasks.every((sub, index) => {
+    const other = b.subtasks[index]
+    return sub.id === other.id && sub.title === other.title && sub.done === other.done
+  })
+}
+
+function keptFresh(before: Card, after: Card): Card {
+  if (!before.fresh || sameContent(before, after)) return after
+  return { ...after, fresh: false }
+}
+
 function editOpen(state: BoardState, fn: (card: Card) => Card, history: boolean): BoardState {
   if (!state.openId) return state
   const next = history ? withHistory(state) : state
-  return { ...next, cards: mapCard(next.cards, state.openId, fn) }
+  return {
+    ...next,
+    cards: mapCard(next.cards, state.openId, (card) => keptFresh(card, fn(card))),
+  }
 }
 
 export function toSaved(state: BoardState): SavedBoard {
@@ -276,6 +312,7 @@ function parseCard(item: unknown): Card | null {
     repeat,
     showAll: card.showAll,
     subtasks,
+    ...(card.fresh === true ? { fresh: true } : {}),
   }
 }
 
@@ -313,6 +350,7 @@ function toggleSub(state: BoardState, cardId: string, subId: string): ApplyResul
   const next = withHistory(state)
   let cards = mapCard(next.cards, cardId, (item) => ({
     ...item,
+    ...(item.fresh ? { fresh: false } : {}),
     subtasks: item.subtasks.map((step) => (step.id === subId ? { ...step, done: !step.done } : step)),
   }))
   let moved = false
@@ -362,7 +400,7 @@ function moveCard(state: BoardState, id: string, column: ColumnId, beforeId: str
   if (!item || beforeId === id || sameSlot(state, item, column, beforeId)) return { state }
   const next = withHistory(state)
   const rest = next.cards.filter((card) => card.id !== id)
-  const moved = { ...item, column }
+  const moved = { ...item, column, ...(item.fresh ? { fresh: false } : {}) }
   let cards: Card[]
   if (beforeId) {
     const at = rest.findIndex((card) => card.id === beforeId)
@@ -429,12 +467,20 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       return pickOne(state)
     case "add": {
       const title = nextTaskTitle(state.cards)
-      const item = blankCard("todo", title, "Personal", ADD_COLORS[state.cards.length % ADD_COLORS.length])
+      const item = {
+        ...blankCard("todo", title, "Personal", ADD_COLORS[state.cards.length % ADD_COLORS.length]),
+        fresh: true,
+      }
       const next = withHistory(state)
+      let lastTodo = -1
+      next.cards.forEach((card, index) => {
+        if (card.column === "todo") lastTodo = index
+      })
+      const at = lastTodo + 1
       return {
         state: {
           ...next,
-          cards: [item, ...next.cards],
+          cards: [...next.cards.slice(0, at), item, ...next.cards.slice(at)],
           justMovedId: item.id,
           settleToken: next.settleToken + 1,
           panel: null,
