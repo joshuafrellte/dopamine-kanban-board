@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { apply, dueInfo, emptyBoard, parseSaved, styleOf, toSaved } from "./rules.ts"
+import { apply, dueInfo, emptyBoard, parseSaved, repeatLabel, styleOf, toSaved } from "./rules.ts"
 import type { Card } from "./types.ts"
 
 function step(id: string, done = false): Card["subtasks"][number] {
@@ -183,6 +183,23 @@ describe("import", () => {
     const dup = toSaved(board([task({ id: "a", column: "todo", title: "A" })]))
     dup.cards.push({ ...dup.cards[0] })
     expect(parseSaved(dup)).toBeNull()
+  })
+
+  it("reads an old Weekly label and stores a chosen repeat", () => {
+    const weekly = toSaved(board([task({ id: "a", column: "todo", title: "A" })]))
+    ;(weekly.cards[0] as { repeat: unknown }).repeat = "Weekly"
+    expect(parseSaved(weekly)?.cards[0].repeat).toEqual({ kind: "weekly" })
+    expect(repeatLabel({ kind: "days", n: 3 })).toBe("Every 3 days")
+
+    let state = board([task({ id: "a", column: "todo", title: "A" })])
+    state = apply(state, { type: "open", id: "a" }).state
+    state = apply(state, { type: "setRepeat", repeat: { kind: "days", n: 3 } }).state
+    expect(state.cards[0].repeat).toEqual({ kind: "days", n: 3 })
+    expect(apply(state, { type: "undo" }).state.cards[0].repeat).toBeNull()
+
+    const bad = toSaved(board([task({ id: "b", column: "todo", title: "B" })]))
+    ;(bad.cards[0] as { repeat: unknown }).repeat = { kind: "days", n: 0 }
+    expect(parseSaved(bad)).toBeNull()
   })
 
   it("replaces the board and keeps the previous one on the undo stack", () => {

@@ -1,14 +1,21 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import { COLORS } from "../model/palette.ts"
-import { dueInfo, isReady, priorityLabel } from "../model/rules.ts"
+import { dueInfo, isReady, priorityLabel, repeatLabel } from "../model/rules.ts"
 import { useBoard } from "../state/context.ts"
 import { Bar } from "./Card.tsx"
+import { ColorMenu, DueCalendar, RepeatMenu } from "./FieldMenus.tsx"
 
 export function Sheet() {
   const { state, act, finishFrom } = useBoard()
   const card = state.cards.find((item) => item.id === state.openId)
   const closeRef = useRef<HTMLButtonElement>(null)
   const marked = useRef(new Set<string>())
+  const [menu, setMenu] = useState<null | "due" | "repeat" | "color">(null)
+  const [menuCard, setMenuCard] = useState(state.openId)
+  if (menuCard !== state.openId) {
+    setMenuCard(state.openId)
+    setMenu(null)
+  }
 
   useEffect(() => {
     if (!state.openId) {
@@ -17,6 +24,18 @@ export function Sheet() {
     }
     closeRef.current?.focus()
   }, [state.openId])
+
+  useEffect(() => {
+    if (!menu) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      setMenu(null)
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+  }, [menu])
 
   if (!card) return null
   const color = COLORS[card.color]
@@ -42,6 +61,11 @@ export function Sheet() {
         aria-modal="true"
         aria-labelledby="sheetTitle"
         style={{ ["--card" as string]: color.card, ["--tab" as string]: color.tab }}
+        onClick={(event) => {
+          const target = event.target
+          if (!(target instanceof Element) || target.closest(".menu, .menu-anchor")) return
+          setMenu(null)
+        }}
       >
         <div className="sheet-top">
           <p className="eyebrow">{card.category}</p>
@@ -65,7 +89,7 @@ export function Sheet() {
             <div className="subs">
               {card.subtasks.map((sub) => (
                 <div className="sub-line" key={sub.id}>
-                  <label className="sub">
+                  <div className="sub">
                     <input
                       type="checkbox"
                       checked={sub.done}
@@ -73,7 +97,7 @@ export function Sheet() {
                       className={state.justSubId === sub.id ? "just" : ""}
                       onChange={() => act({ type: "toggleSub", cardId: card.id, subId: sub.id })}
                     />
-                  </label>
+                  </div>
                   <input
                     className="sub-name"
                     value={sub.title}
@@ -120,27 +144,80 @@ export function Sheet() {
           </div>
           <div className="row">
             <span>Due date</span>
-            <label className="btn">
-              {due ? due.short : "Add due date"}
-              <input
-                type="date"
-                value={card.due ?? ""}
-                aria-label="Due date"
-                onChange={(event) => act({ type: "setDue", due: event.target.value || null })}
-              />
-            </label>
+            <div className="menu-anchor">
+              <button
+                type="button"
+                className="btn"
+                aria-expanded={menu === "due"}
+                aria-haspopup="dialog"
+                onClick={() => setMenu(menu === "due" ? null : "due")}
+              >
+                {due ? due.short : "Add due date"}
+              </button>
+              {menu === "due" && (
+                <DueCalendar
+                  due={card.due}
+                  onPick={(iso) => {
+                    act({ type: "setDue", due: iso })
+                    setMenu(null)
+                  }}
+                  onClear={() => {
+                    act({ type: "setDue", due: null })
+                    setMenu(null)
+                  }}
+                />
+              )}
+            </div>
           </div>
           <div className="row">
             <span>Repeat</span>
-            <button type="button" className="btn" onClick={() => act({ type: "toggleRepeat" })}>
-              {card.repeat ?? "Add repeat"}
-            </button>
+            <div className="menu-anchor">
+              <button
+                type="button"
+                className="btn"
+                aria-expanded={menu === "repeat"}
+                aria-haspopup="menu"
+                onClick={() => setMenu(menu === "repeat" ? null : "repeat")}
+              >
+                {repeatLabel(card.repeat)}
+              </button>
+              {menu === "repeat" && (
+                <RepeatMenu
+                  repeat={card.repeat}
+                  onChoose={(repeat) => {
+                    act({ type: "setRepeat", repeat })
+                    if (repeat?.kind !== "days") setMenu(null)
+                  }}
+                  onDays={(n) => {
+                    mark("repeat-n")
+                    act({ type: "setRepeat", repeat: { kind: "days", n }, history: false })
+                  }}
+                />
+              )}
+            </div>
           </div>
           <div className="row">
             <span>Card colour</span>
-            <button type="button" className="btn" onClick={() => act({ type: "cycleColor" })}>
-              {color.name}
-            </button>
+            <div className="menu-anchor">
+              <button
+                type="button"
+                className="swatch-btn"
+                style={{ background: color.card }}
+                aria-label={`Card colour, ${color.name}`}
+                aria-expanded={menu === "color"}
+                aria-haspopup="listbox"
+                onClick={() => setMenu(menu === "color" ? null : "color")}
+              />
+              {menu === "color" && (
+                <ColorMenu
+                  color={card.color}
+                  onPick={(next) => {
+                    act({ type: "setColor", color: next })
+                    setMenu(null)
+                  }}
+                />
+              )}
+            </div>
           </div>
         </div>
         <div className="notes">

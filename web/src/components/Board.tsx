@@ -28,6 +28,7 @@ interface Drag {
 
 export function Board() {
   const { state, act, finishFrom } = useBoard()
+  const boardRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const overRef = useRef<ColumnId | null>(null)
   const slotRef = useRef<Slot | null>(null)
@@ -49,7 +50,7 @@ export function Board() {
     if (event.button !== 0) return
     const target = event.target
     if (!(target instanceof Element)) return
-    if (target.closest(".sub, button, a, input, textarea")) return
+    if (target.closest("button, a, input, textarea")) return
     const card = target.closest<HTMLElement>(".card")
     if (!card?.dataset.id) return
     dragRef.current = {
@@ -59,7 +60,6 @@ export function Board() {
       startY: event.clientY,
       active: false,
     }
-    event.currentTarget.setPointerCapture(event.pointerId)
   }
 
   function onPointerMove(event: PointerEvent<HTMLDivElement>) {
@@ -68,6 +68,7 @@ export function Board() {
     if (!drag.active) {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return
       drag.active = true
+      boardRef.current?.setPointerCapture(event.pointerId)
       setDraggingId(drag.id)
       document.body.classList.add("dragging")
     }
@@ -144,7 +145,7 @@ export function Board() {
       if (id) finishFrom(id, finishBtn.getBoundingClientRect())
       return
     }
-    if (target.closest(".sub, button, a, input, textarea")) return
+    if (target.closest("button, a, input, textarea")) return
     const card = target.closest<HTMLElement>(".card")
     if (!card?.dataset.id) return
     act({ type: "open", id: card.dataset.id })
@@ -153,6 +154,7 @@ export function Board() {
   return (
     <>
       <div
+        ref={boardRef}
         id="board"
         className="board"
         onPointerDown={onPointerDown}

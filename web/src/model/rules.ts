@@ -1,4 +1,4 @@
-import { ADD_COLORS, COLORS, COLOR_KEYS, PRIORITIES } from "./palette.ts"
+import { ADD_COLORS, COLORS, PRIORITIES } from "./palette.ts"
 import type {
   Action,
   ApplyResult,
@@ -8,6 +8,7 @@ import type {
   Priority,
   ProgressMode,
   ProgressStyle,
+  Repeat,
   SavedBoard,
   Snapshot,
   Subtask,
@@ -24,6 +25,35 @@ export function localISO(date: Date): string {
   const m = String(date.getMonth() + 1).padStart(2, "0")
   const d = String(date.getDate()).padStart(2, "0")
   return `${y}-${m}-${d}`
+}
+
+export function repeatLabel(repeat: Repeat | null): string {
+  if (!repeat) return "Add repeat"
+  if (repeat.kind === "daily") return "Daily"
+  if (repeat.kind === "weekly") return "Weekly"
+  return repeat.n === 1 ? "Every day" : `Every ${repeat.n} days`
+}
+
+function parseRepeat(value: unknown): Repeat | null | undefined {
+  if (value === null) return null
+  if (value === "Weekly") return { kind: "weekly" }
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined
+  const raw = value as Record<string, unknown>
+  if (raw.kind === "daily") return { kind: "daily" }
+  if (raw.kind === "weekly") return { kind: "weekly" }
+  if (raw.kind === "days" && typeof raw.n === "number" && Number.isInteger(raw.n) && raw.n >= 1 && raw.n <= 365) {
+    return { kind: "days", n: raw.n }
+  }
+  return undefined
+}
+
+function cleanRepeat(repeat: Repeat | null): Repeat | null {
+  if (!repeat) return null
+  if (repeat.kind === "daily" || repeat.kind === "weekly") return { kind: repeat.kind }
+  const n = Math.round(repeat.n)
+  if (!Number.isInteger(n) || n < 1) return { kind: "days", n: 1 }
+  if (n > 365) return { kind: "days", n: 365 }
+  return { kind: "days", n }
 }
 
 export function doneCount(card: Card): number {
@@ -219,7 +249,8 @@ function parseCard(item: unknown): Card | null {
   if (!(card.due === null || (typeof card.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(card.due)))) return null
   if (card.progressStyle !== "segments" && card.progressStyle !== "percent") return null
   if (typeof card.tiny !== "string" || typeof card.notes !== "string") return null
-  if (!(card.repeat === null || card.repeat === "Weekly")) return null
+  const repeat = parseRepeat(card.repeat)
+  if (repeat === undefined) return null
   if (typeof card.showAll !== "boolean" || !Array.isArray(card.subtasks)) return null
   const subtasks: Subtask[] = []
   const seen = new Set<string>()
@@ -242,7 +273,7 @@ function parseCard(item: unknown): Card | null {
     progressStyle: card.progressStyle,
     tiny: card.tiny,
     notes: card.notes,
-    repeat: card.repeat,
+    repeat,
     showAll: card.showAll,
     subtasks,
   }
@@ -457,20 +488,12 @@ export function apply(state: BoardState, action: Action): ApplyResult {
           true,
         ),
       }
-    case "cycleColor":
+    case "setColor":
+      if (!(action.color in COLORS)) return { state }
+      return { state: editOpen(state, (card) => ({ ...card, color: action.color }), true) }
+    case "setRepeat":
       return {
-        state: editOpen(
-          state,
-          (card) => ({
-            ...card,
-            color: COLOR_KEYS[(COLOR_KEYS.indexOf(card.color) + 1) % COLOR_KEYS.length],
-          }),
-          true,
-        ),
-      }
-    case "toggleRepeat":
-      return {
-        state: editOpen(state, (card) => ({ ...card, repeat: card.repeat ? null : "Weekly" }), true),
+        state: editOpen(state, (card) => ({ ...card, repeat: cleanRepeat(action.repeat) }), action.history !== false),
       }
     case "setDue":
       return { state: editOpen(state, (card) => ({ ...card, due: action.due }), true) }

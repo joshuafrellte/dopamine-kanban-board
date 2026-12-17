@@ -18,6 +18,8 @@ export interface Subtask {
   done: boolean
 }
 
+export type Repeat = { kind: "daily" } | { kind: "weekly" } | { kind: "days"; n: number }
+
 export interface Card {
   id: string
   column: ColumnId
@@ -29,7 +31,7 @@ export interface Card {
   progressStyle: ProgressStyle
   tiny: string
   notes: string
-  repeat: "Weekly" | null
+  repeat: Repeat | null
   showAll: boolean
   subtasks: Subtask[]
 }
@@ -86,8 +88,8 @@ export type Action =
   | { type: "close" }
   | { type: "showMore"; id: string }
   | { type: "cyclePriority" }
-  | { type: "cycleColor" }
-  | { type: "toggleRepeat" }
+  | { type: "setColor"; color: ColorKey }
+  | { type: "setRepeat"; repeat: Repeat | null; history?: boolean }
   | { type: "setDue"; due: string | null }
   | { type: "pushHistory" }
   | { type: "setField"; field: "title" | "tiny" | "notes"; value: string }

@@ -87,15 +87,16 @@ function SubList({ card }: { card: CardRecord }) {
   return (
     <div className="subs">
       {items.map((sub) => (
-        <label className="sub" key={sub.id}>
+        <div className="sub" key={sub.id}>
           <input
             type="checkbox"
             checked={sub.done}
+            aria-label={sub.title}
             className={state.justSubId === sub.id ? "just" : ""}
             onChange={() => act({ type: "toggleSub", cardId: card.id, subId: sub.id })}
           />
           <span>{sub.title}</span>
-        </label>
+        </div>
       ))}
       {hidden > 0 && (
         <button type="button" className="more" data-act="more">
