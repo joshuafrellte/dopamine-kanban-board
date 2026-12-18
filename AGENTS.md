@@ -11,7 +11,7 @@ The board people use is the Vite app in [web/](web/). [mockup/index.html](mockup
 - App code: [web/src](web/src/). Icons stay in [mockup/icons/](mockup/icons/). The app imports them; do not fork a second set.
 - The app saves to `localStorage` under `dopamine-kanban-v1`. See [docs/adr/0007-browser-save.md](docs/adr/0007-browser-save.md). The mockup does not save. Do not claim the prototype persists.
 - Do not add Firebase, Google sign-in, or another backend unless the user asks. If they ask, stop and ask for configuration before writing any config.
-- Do not build archive behaviour, a scheduler for Weekly, a category editor, link opening, or a new sound set. Those questions are recorded in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md). Leave the current controls as they are (archive button with no action, repeat as a label, categories as the strings already on cards, notes as plain text, placeholder beeps).
+- Do not build archive behaviour, a scheduler for repeat, a category editor, link opening, or a new sound set. Those questions are recorded in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md). Leave the current controls as they are (archive button with no action, repeat stored but not scheduled, categories as the strings already on cards, notes as plain text, placeholder beeps).
 
 ## Development commands
 

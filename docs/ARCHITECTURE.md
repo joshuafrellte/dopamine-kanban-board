@@ -24,7 +24,7 @@ Browser
 
 | Piece | Responsibility |
 | --- | --- |
-| `BoardState` | Title, cards, filter, progress mode, motion, sound, which card is open, undo stack. |
+| `BoardState` | Title, cards, filter, progress mode, date format, motion, sound, which card is open, undo stack. |
 | `apply` | Every board change, including column rules. |
 | `loadBoard` / `writeSaved` | Read and write the browser save. |
 | `BoardProvider` | Holds state, plays the placeholder sounds, writes the save, handles undo keys. |
@@ -36,7 +36,7 @@ Column ids are `todo`, `doing`, and `done`. Visible order is array order filtere
 ## Boundaries
 
 - **View:** React components and one CSS file.
-- **State:** one object. Card records hold `id`, `column`, `title`, `category`, `color`, `priority`, `due` (`YYYY-MM-DD` or null), `progressStyle` (`segments` or `percent`), `tiny`, `notes`, `repeat` (null or `"Weekly"`), `showAll`, and `subtasks` (`id`, `title`, `done`).
+- **State:** one object. Card records hold `id`, `column`, `title`, `category`, `color`, `priority`, `due` (`YYYY-MM-DD` or null), `progressStyle` (`segments` or `percent`), `tiny`, `notes`, `repeat` (null, `{ kind: "daily" }`, `{ kind: "weekly" }`, or `{ kind: "days", n }` with `n` from 1 to 365), `showAll`, and `subtasks` (`id`, `title`, `done`). A saved `"Weekly"` string is read as weekly.
 - **Persistence:** `localStorage` key `dopamine-kanban-v1`. The undo stack stays in memory.
 - **Auth:** none. The page does not know who is using it.
 
@@ -47,11 +47,11 @@ A drag that starts on a step row or a button is ignored. The archive button has 
 1. `loadBoard` reads the save. With no key, it builds the sample (the same seven cards as the prototype) and the provider writes that sample.
 2. An event calls `apply()`. Changes that should be undoable snapshot title, cards, filter, and progress mode first.
 3. React draws the next state.
-4. The provider writes the save when title, cards, filter, progress mode, motion, or sound change.
+4. The provider writes the save when title, cards, filter, progress mode, date format, motion, or sound change.
 
 Progress display: `styleOf()` uses the board progress mode when it is `"segments"` or `"percent"`. Otherwise a card with more than 10 subtasks is percent, and the rest use `card.progressStyle`.
 
-Due labels: `dueInfo()` compares a local calendar date with today. `diff === 0` → “Due today”; `diff === 1` → “Due tomorrow!”; `diff < 0` → “Due” plus a short date; `diff <= 2` → “Due” plus the weekday. Those four set `badge`, drawn as a yellow chip on collapsed cards. Expanded Doing cards say “due” plus the weekday for any date in the next seven days, including tomorrow.
+Due labels: `dueInfo()` compares a local calendar date with today. `diff === 0` → “Due today”; `diff === 1` → “Due tomorrow!”; `diff < 0` → “Due” plus a short date; `diff <= 2` → “Due” plus the weekday. Those four set `badge`, drawn as a yellow chip on collapsed cards. Expanded Doing cards say “due” plus the weekday for any date in the next seven days, including tomorrow. Settings stores `dateFormat` as `"named"` (Fri, Dec 18) or `"numeric"` (mm/dd/yyyy). Numeric mode replaces the short date and the near weekday with mm/dd/yyyy. Today and tomorrow stay worded that way. The choice is saved with the board and is left out of the undo snapshot, same as motion and sound. A save with no `dateFormat` loads as `"named"`.
 
 Pick score: numeric due date ascending, missing due last (`99999999`), then priority high, medium, low, unset. The sort runs on a copy of the visible To do list, not on the stored card order.
 
@@ -69,7 +69,7 @@ None.
 ## Constraints
 
 - Do not introduce a second source of truth beside the board state `apply()` returns.
-- The archive button stays unwired. Weekly repeat stays a label. Notes stay plain text. Those are open questions, not gaps to fill quietly.
+- The archive button stays unwired. Repeat stores daily, weekly, or every n days and does not schedule the next card. Notes stay plain text. Those are open questions, not gaps to fill quietly.
 - `body.still` disables animations and transitions. A first visit sets motion off when `prefers-reduced-motion: reduce` matches. A saved visit uses the stored switch.
 - Icon pixels are authored at 16×16 and scaled with `image-rendering: pixelated`. The display sizes (48px, pencil 32px) divide evenly by 16.
 

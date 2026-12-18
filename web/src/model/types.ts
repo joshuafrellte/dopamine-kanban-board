@@ -2,6 +2,7 @@ export type ColumnId = "todo" | "doing" | "done"
 export type Priority = "high" | "medium" | "low" | null
 export type ProgressStyle = "segments" | "percent"
 export type ProgressMode = ProgressStyle | null
+export type DateFormat = "named" | "numeric"
 export type ColorKey =
   | "blue"
   | "lilac"
@@ -49,6 +50,7 @@ export interface BoardState {
   filter: string | null
   panel: "filter" | "settings" | null
   progressMode: ProgressMode
+  dateFormat: DateFormat
   motion: boolean
   sound: boolean
   openId: string | null
@@ -67,6 +69,7 @@ export interface SavedBoard {
   cards: Card[]
   filter: string | null
   progressMode: ProgressMode
+  dateFormat: DateFormat
   motion: boolean
   sound: boolean
 }
@@ -83,6 +86,7 @@ export type Action =
   | { type: "togglePanel"; panel: "filter" | "settings" }
   | { type: "closePanel" }
   | { type: "setProgress"; mode: ProgressStyle }
+  | { type: "setDateFormat"; format: DateFormat }
   | { type: "toggleMotion" }
   | { type: "toggleSound" }
   | { type: "open"; id: string }

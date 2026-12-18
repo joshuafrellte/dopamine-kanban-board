@@ -78,10 +78,10 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     document.title = state.title
   }, [state.motion, state.title])
 
-  const { title, cards, filter, progressMode, motion, sound } = state
+  const { title, cards, filter, progressMode, dateFormat, motion, sound } = state
   useEffect(() => {
-    writeSaved({ version: 1, title, cards, filter, progressMode, motion, sound })
-  }, [title, cards, filter, progressMode, motion, sound])
+    writeSaved({ version: 1, title, cards, filter, progressMode, dateFormat, motion, sound })
+  }, [title, cards, filter, progressMode, dateFormat, motion, sound])
 
   useEffect(() => {
     if (!state.settleToken || !state.justMovedId) return

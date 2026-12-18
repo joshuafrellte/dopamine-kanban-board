@@ -1,3 +1,4 @@
+import { icons } from "../icons.ts"
 import { doneCount, dueInfo, isReady, priorityPhrase, styleOf } from "../model/rules.ts"
 import type { Card as CardRecord } from "../model/types.ts"
 import { useBoard } from "../state/context.ts"
@@ -8,7 +9,9 @@ export function CardView({ card, dragging }: { card: CardRecord; dragging: boole
   const color = COLORS[card.color]
   const open = card.column === "doing"
   const ready = isReady(card)
+  const done = card.column === "done"
   const classes = ["card"]
+  if (done) classes.push("done")
   if (ready) classes.push("ready")
   if (card.id === state.justMovedId) classes.push("settle")
   if (card.id === state.pickedId) classes.push("picked")
@@ -26,31 +29,34 @@ export function CardView({ card, dragging }: { card: CardRecord; dragging: boole
       tabIndex={0}
       data-id={card.id}
       style={{ ["--card" as string]: color.card, ["--tab" as string]: color.tab }}
-      aria-label={card.title || "New task"}
+      aria-label={done ? `${card.title || "New task"}, cleared` : card.title || "New task"}
       onKeyDown={(event) => {
         if (event.key !== "Enter" || event.target !== event.currentTarget) return
         act({ type: "open", id: card.id })
       }}
     >
       <div className="tab">{card.category}</div>
-      <h3>{card.title}</h3>
-      {open ? (
-        <>
-          <Bar card={card} />
-          {card.subtasks.length > 0 && <SubList card={card} />}
-          <ExpandedMeta card={card} />
-          {ready && (
-            <button type="button" className="btn butter wide finish" data-act="finish">
-              Move to Done
-            </button>
-          )}
-        </>
-      ) : (
-        <>
-          <Bar card={card} />
-          {card.column === "done" ? <p className="cleared">✓ Cleared</p> : <CollapsedMeta card={card} />}
-        </>
-      )}
+      <div className="card-body">
+        <h3>{card.title}</h3>
+        {open ? (
+          <>
+            <Bar card={card} />
+            {card.subtasks.length > 0 && <SubList card={card} />}
+            <ExpandedMeta card={card} />
+            {ready && (
+              <button type="button" className="btn butter wide finish" data-act="finish">
+                Move to Done
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <Bar card={card} />
+            {done ? null : <CollapsedMeta card={card} />}
+          </>
+        )}
+      </div>
+      {done && <img className="done-mark" src={icons.checkThin} alt="" />}
     </article>
   )
 }
@@ -108,7 +114,8 @@ function SubList({ card }: { card: CardRecord }) {
 }
 
 function CollapsedMeta({ card }: { card: CardRecord }) {
-  const due = dueInfo(card.due)
+  const { state } = useBoard()
+  const due = dueInfo(card.due, new Date(), state.dateFormat)
   return (
     <>
       {due?.badge ? <div className="badge">{due.badge}</div> : due ? <p className="meta">Due {due.short}</p> : null}
@@ -118,10 +125,11 @@ function CollapsedMeta({ card }: { card: CardRecord }) {
 }
 
 function ExpandedMeta({ card }: { card: CardRecord }) {
-  const due = dueInfo(card.due)
+  const { state } = useBoard()
+  const due = dueInfo(card.due, new Date(), state.dateFormat)
   const bits: string[] = []
   if (card.priority) bits.push(priorityPhrase(card.priority))
-  if (due) bits.push("due " + (due.diff >= 0 && due.diff < 7 ? due.weekday : due.short))
+  if (due) bits.push("due " + due.soon)
   if (!bits.length) return null
   return <p className="meta">{bits.join(", ")}</p>
 }

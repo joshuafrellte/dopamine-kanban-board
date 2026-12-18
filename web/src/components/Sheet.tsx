@@ -56,7 +56,7 @@ export function Sheet() {
 
   if (!card) return null
   const color = COLORS[card.color]
-  const due = dueInfo(card.due)
+  const due = dueInfo(card.due, new Date(), state.dateFormat)
   const ready = isReady(card)
 
   function askDelete() {

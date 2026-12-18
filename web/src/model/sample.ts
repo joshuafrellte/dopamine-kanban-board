@@ -39,6 +39,7 @@ export function createSample(motion: boolean, now = new Date()): BoardState {
     filter: null,
     panel: null,
     progressMode: null,
+    dateFormat: "named",
     motion,
     sound: false,
     openId: null,

@@ -5,6 +5,7 @@ import type {
   BoardState,
   Card,
   ColumnId,
+  DateFormat,
   Priority,
   ProgressMode,
   ProgressStyle,
@@ -78,20 +79,27 @@ export interface DueInfo {
   soon: string
 }
 
-export function dueInfo(iso: string | null, today = new Date()): DueInfo | null {
+function numericDate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${month}/${day}/${date.getFullYear()}`
+}
+
+export function dueInfo(iso: string | null, today = new Date(), format: DateFormat = "named"): DueInfo | null {
   if (!iso) return null
   const [y, m, d] = iso.split("-").map(Number)
   const date = new Date(y, m - 1, d)
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   const diff = Math.round((date.getTime() - start.getTime()) / 86400000)
   const weekday = date.toLocaleDateString("en-US", { weekday: "long" })
-  const short = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+  const named = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })
+  const short = format === "numeric" ? numericDate(date) : named
   let badge: string | null = null
   if (diff === 0) badge = "Due today"
   else if (diff === 1) badge = "Due tomorrow!"
   else if (diff < 0) badge = "Due " + short
-  else if (diff <= 2) badge = "Due " + weekday
-  const soon = diff >= 0 && diff < 7 ? weekday : short
+  else if (diff <= 2) badge = format === "numeric" ? "Due " + short : "Due " + weekday
+  const soon = format === "numeric" || diff < 0 || diff >= 7 ? short : weekday
   return { diff, weekday, short, badge, soon }
 }
 
@@ -248,6 +256,7 @@ export function toSaved(state: BoardState): SavedBoard {
     cards: state.cards,
     filter: state.filter,
     progressMode: state.progressMode,
+    dateFormat: state.dateFormat,
     motion: state.motion,
     sound: state.sound,
   }
@@ -259,6 +268,7 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     cards: structuredClone(saved.cards),
     filter: saved.filter,
     progressMode: saved.progressMode,
+    dateFormat: saved.dateFormat,
     motion: saved.motion,
     sound: saved.sound,
     panel: null,
@@ -323,6 +333,8 @@ export function parseSaved(data: unknown): SavedBoard | null {
   if (!(raw.filter === null || typeof raw.filter === "string")) return null
   if (!(raw.progressMode === null || raw.progressMode === "segments" || raw.progressMode === "percent")) return null
   if (typeof raw.motion !== "boolean" || typeof raw.sound !== "boolean" || !Array.isArray(raw.cards)) return null
+  const dateFormat = parseDateFormat(raw.dateFormat)
+  if (!dateFormat) return null
   const cards: Card[] = []
   const ids = new Set<string>()
   for (const item of raw.cards) {
@@ -337,9 +349,16 @@ export function parseSaved(data: unknown): SavedBoard | null {
     cards,
     filter: raw.filter,
     progressMode: raw.progressMode,
+    dateFormat,
     motion: raw.motion,
     sound: raw.sound,
   }
+}
+
+function parseDateFormat(value: unknown): DateFormat | null {
+  if (value === undefined) return "named"
+  if (value === "named" || value === "numeric") return value
+  return null
 }
 
 function toggleSub(state: BoardState, cardId: string, subId: string): ApplyResult {
@@ -513,6 +532,8 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       const next = withHistory(state)
       return { state: { ...next, progressMode: state.progressMode === action.mode ? null : action.mode } }
     }
+    case "setDateFormat":
+      return action.format === state.dateFormat ? { state } : { state: { ...state, dateFormat: action.format } }
     case "toggleMotion":
       return { state: { ...state, motion: !state.motion } }
     case "toggleSound":
@@ -630,6 +651,7 @@ export function emptyBoard(motion: boolean): BoardState {
     filter: null,
     panel: null,
     progressMode: null,
+    dateFormat: "named",
     motion,
     sound: false,
     openId: null,

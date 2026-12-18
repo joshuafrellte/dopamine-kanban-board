@@ -35,7 +35,18 @@ describe("due labels", () => {
     expect(dueInfo("2026-12-20", today)?.badge).toBe("Due Sunday")
     expect(dueInfo("2026-12-21", today)?.badge).toBeNull()
     expect(dueInfo("2026-12-17", today)?.badge).toMatch(/^Due /)
+    expect(dueInfo("2026-12-18", today)?.short).toBe("Fri, Dec 18")
     expect(dueInfo(null, today)).toBeNull()
+  })
+
+  it("writes mm/dd/yyyy when that format is chosen, and keeps today and tomorrow", () => {
+    expect(dueInfo("2026-12-18", today, "numeric")?.badge).toBe("Due today")
+    expect(dueInfo("2026-12-19", today, "numeric")?.badge).toBe("Due tomorrow!")
+    expect(dueInfo("2026-12-20", today, "numeric")?.badge).toBe("Due 12/20/2026")
+    expect(dueInfo("2026-12-17", today, "numeric")?.badge).toBe("Due 12/17/2026")
+    expect(dueInfo("2026-12-21", today, "numeric")?.short).toBe("12/21/2026")
+    expect(dueInfo("2026-12-19", today, "numeric")?.soon).toBe("12/19/2026")
+    expect(dueInfo("2026-01-05", today, "numeric")?.short).toBe("01/05/2026")
   })
 })
 
@@ -173,13 +184,16 @@ describe("edits and undo", () => {
     expect(state.cards[1].fresh).toBe(false)
   })
 
-  it("does not undo motion", () => {
+  it("does not undo motion or the date format", () => {
     let state = board([task({ id: "a", column: "todo", title: "Write" })])
     state = apply(state, { type: "renameBoard", title: "Other" }).state
     state = apply(state, { type: "toggleMotion" }).state
+    state = apply(state, { type: "setDateFormat", format: "numeric" }).state
     const undone = apply(state, { type: "undo" })
     expect(undone.state.title).toBe("My board")
     expect(undone.state.motion).toBe(false)
+    expect(undone.state.dateFormat).toBe("numeric")
+    expect(undone.state.history).toHaveLength(0)
   })
 
   it("caps history at 40", () => {
@@ -217,21 +231,32 @@ describe("import", () => {
     expect(parseSaved(bad)).toBeNull()
   })
 
+  it("reads an older save with no date format as the weekday style, and refuses a bad format", () => {
+    const saved = toSaved(emptyBoard(true))
+    const old = { ...saved } as { dateFormat?: string }
+    delete old.dateFormat
+    expect(parseSaved(old)?.dateFormat).toBe("named")
+    expect(parseSaved({ ...saved, dateFormat: "iso" })).toBeNull()
+  })
+
   it("replaces the board and keeps the previous one on the undo stack", () => {
     const start = board([task({ id: "a", column: "todo", title: "Write" })])
     const incoming = toSaved({
       ...emptyBoard(false),
       title: "Imported",
       sound: true,
+      dateFormat: "numeric",
       cards: [task({ id: "b", column: "doing", title: "Brought" })],
     })
     const next = apply(start, { type: "importBoard", saved: incoming })
     expect(next.state.title).toBe("Imported")
     expect(next.state.cards.map((card) => card.id)).toEqual(["b"])
     expect(next.state.sound).toBe(true)
+    expect(next.state.dateFormat).toBe("numeric")
     const back = apply(next.state, { type: "undo" })
     expect(back.state.title).toBe("My board")
     expect(back.state.cards[0].id).toBe("a")
     expect(back.state.sound).toBe(true)
+    expect(back.state.dateFormat).toBe("numeric")
   })
 })

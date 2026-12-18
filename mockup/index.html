@@ -110,10 +110,6 @@
   }
   /* Drawings sit on one line with the title. Offsets even out the empty pixels inside each tile. */
   .icon.pencil img { transform: translateY(-6px); }
-  .icon.add img {
-    transform: scale(0.75);
-    transform-origin: top center;
-  }
   .icon.undo img { transform: translate(3px, -1px); }
   .icon.gear img {
     transform: translateX(-6px) scale(0.75);
@@ -122,7 +118,6 @@
   .icon:disabled { opacity: 0.35; cursor: default; }
   body.motion .icon:not(:disabled):hover img { transform: translateY(-2px); }
   body.motion .icon.pencil:not(:disabled):hover img { transform: translateY(-8px); }
-  body.motion .icon.add:not(:disabled):hover img { transform: translateY(-2px) scale(0.75); }
   body.motion .icon.undo:not(:disabled):hover img { transform: translate(3px, -3px); }
   body.motion .icon.gear:not(:disabled):hover img { transform: translate(-6px, -2px) scale(0.75); }
   .icon:hover::after, .icon:focus-visible::after {
@@ -258,6 +253,59 @@
     cursor: grab;
   }
   .card:active { cursor: grabbing; }
+  .add-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 48px;
+    padding: 0;
+    border: 3px solid var(--ink);
+    background: #3cbf4a;
+    box-shadow:
+      inset 3px 3px 0 #c6f5a4,
+      inset -3px -3px 0 #1c7a32,
+      4px 4px 0 var(--ink);
+    cursor: pointer;
+  }
+  .add-btn .plus {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    pointer-events: none;
+  }
+  .add-btn .plus::before,
+  .add-btn .plus::after {
+    content: "";
+    position: absolute;
+    background: var(--ink);
+  }
+  .add-btn .plus::before {
+    left: 9px;
+    top: 0;
+    width: 6px;
+    height: 24px;
+  }
+  .add-btn .plus::after {
+    left: 0;
+    top: 9px;
+    width: 24px;
+    height: 6px;
+  }
+  body.motion .add-btn:hover {
+    transform: translate(-1px, -1px);
+    box-shadow:
+      inset 3px 3px 0 #c6f5a4,
+      inset -3px -3px 0 #1c7a32,
+      5px 5px 0 var(--ink);
+  }
+  .add-btn:active {
+    transform: translate(3px, 3px);
+    box-shadow:
+      inset 3px 3px 0 #c6f5a4,
+      inset -3px -3px 0 #1c7a32;
+  }
+  body.dragging .add-btn:hover { transform: none; }
   body.motion .card:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
   .card.dragging { opacity: 0.45; }
   body.dragging .card:hover { transform: none; box-shadow: var(--shadow); }
@@ -406,14 +454,37 @@
   }
   .sheet-top {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     justify-content: space-between;
     gap: 12px;
   }
+  .close-x {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    cursor: pointer;
+  }
+  .close-x img {
+    width: 16px;
+    height: 16px;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    pointer-events: none;
+  }
+  body.motion .close-x:hover img { transform: translateY(-2px); }
   .eyebrow {
-    margin: 6px 0 0;
+    margin: 0;
     font-family: "Pixelify Sans", monospace;
     font-size: 18px;
+    line-height: 1;
   }
   .sheet-title {
     display: block;
@@ -536,9 +607,6 @@
       </button>
     </div>
     <div class="tools">
-      <button type="button" class="icon add" id="addBtn" data-tip="Add a task" aria-label="Add a task">
-        <img src="icons/plus.svg?v=7" alt="">
-      </button>
       <button type="button" class="icon filter" id="filterBtn" data-tip="Filter" aria-label="Filter" aria-pressed="false">
         <img src="icons/funnel.svg?v=7" alt="">
       </button>
@@ -788,13 +856,16 @@ function boardHTML() {
     const inner = cards.length
       ? cards.map(cardHTML).join("")
       : `<p class="empty">${state.filter ? "Nothing in this filter." : "Drop a card here."}</p>`;
+    const addCard = col.id === "todo"
+      ? `<button type="button" class="add-btn" aria-label="Add a task"><span class="plus" aria-hidden="true"></span></button>`
+      : "";
     return `
       <section class="col ${col.tint}" data-col="${col.id}" aria-label="${col.name}">
         <div class="col-head">
           <h2>${col.name}</h2>
           ${extra}
         </div>
-        <div class="cards">${inner}</div>
+        <div class="cards">${inner}${addCard}</div>
       </section>`;
   }).join("");
 }
@@ -814,7 +885,7 @@ function sheetHTML() {
     <div class="sheet-card" style="--card:${color.card};--tab:${color.tab}" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
       <div class="sheet-top">
         <p class="eyebrow">${esc(c.category)}</p>
-        <button type="button" class="btn" data-act="close">Close</button>
+        <button type="button" class="close-x" data-act="close" aria-label="Close"><img src="icons/x.svg?v=7" alt=""></button>
       </div>
       <input id="sheetTitle" class="sheet-title" data-field="title" value="${esc(c.title)}" maxlength="80" aria-label="Task title">
       ${barHTML(c, true)}
@@ -1041,16 +1112,18 @@ function nextTaskTitle() {
   while (used.has("New task " + n)) n += 1;
   return "New task " + n;
 }
-document.getElementById("addBtn").addEventListener("click", () => {
+function addTask() {
   pushHistory();
   const title = nextTaskTitle();
   const item = card("todo", title, "Personal", ADD_COLORS[state.cards.length % ADD_COLORS.length]);
-  state.cards.unshift(item);
+  let lastTodo = -1;
+  state.cards.forEach((c, i) => { if (c.column === "todo") lastTodo = i; });
+  state.cards.splice(lastTodo + 1, 0, item);
   state.justMovedId = item.id;
   state.panel = null;
   say("Added " + title + ".");
   render();
-});
+}
 
 document.getElementById("rename").addEventListener("click", () => {
   if (state.editingTitle) return;
@@ -1128,6 +1201,7 @@ document.addEventListener("click", e => {
 });
 
 boardEl.addEventListener("click", e => {
+  if (e.target.closest(".add-btn")) { addTask(); return; }
   if (e.target.closest("#pick")) { pickOne(); return; }
   if (suppressClick) { suppressClick = false; return; }
   const more = e.target.closest("[data-act='more']");

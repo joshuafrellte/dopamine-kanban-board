@@ -35,6 +35,9 @@ mockup/
     pencil.svg        rename
     die.svg           pick for me
     archive.svg       visual only
+    trash.svg         delete a card
+    back.svg          cancel a delete
+    x.svg             close the open card
 ```
 
 `mockup/icons/__pycache__/` is leftover bytecode from a deleted generator, if it is still on disk. Nothing reads it.

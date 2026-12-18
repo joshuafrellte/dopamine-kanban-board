@@ -150,6 +150,11 @@ body.motion .icon.gear:not(:disabled):hover img { transform: translate(-6px, -2p
 .pop-label:first-child { margin-top: 0; }
 .pair { display: flex; gap: 8px; }
 .pair .btn { flex: 1; }
+.pair.formats .btn {
+  padding: 8px 6px;
+  font-size: 13px;
+  white-space: nowrap;
+}
 .pair.wrap { flex-wrap: wrap; }
 .pair.wrap .btn { flex: 1 1 auto; }
 .switch {
@@ -351,6 +356,26 @@ body.motion .card.picked { animation: hop 0.42s cubic-bezier(.2, 1.5, .4, 1); }
   letter-spacing: -0.02em;
   line-height: 1.25;
 }
+.card.done {
+  background: color-mix(in srgb, var(--card) 62%, transparent);
+  border-color: color-mix(in srgb, var(--ink) 55%, transparent);
+  box-shadow: 4px 4px 0 color-mix(in srgb, var(--ink) 40%, transparent);
+}
+.card.done .tab,
+.card.done .card-body { opacity: 0.55; }
+.card.done .tab { z-index: 3; }
+.done-mark {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 2;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
 .bar { display: flex; align-items: center; gap: 8px; }
 .segments, .percent { flex: 1; min-width: 0; }
 .segments { display: flex; gap: 4px; }
@@ -426,7 +451,6 @@ body.motion .sub input.just:checked { animation: tick 0.16s ease-out; }
   font-size: 14px;
   text-align: left;
 }
-.cleared { margin: 8px 0 0; font-weight: 700; }
 .finish { margin-top: 12px; }
 
 .sheet {

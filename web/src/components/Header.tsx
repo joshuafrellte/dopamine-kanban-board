@@ -152,6 +152,25 @@ function SettingsPanel() {
           Percent
         </button>
       </div>
+      <p className="pop-label">Date format</p>
+      <div className="pair formats">
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={state.dateFormat === "named"}
+          onClick={() => act({ type: "setDateFormat", format: "named" })}
+        >
+          Fri, Dec 18
+        </button>
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={state.dateFormat === "numeric"}
+          onClick={() => act({ type: "setDateFormat", format: "numeric" })}
+        >
+          mm/dd/yyyy
+        </button>
+      </div>
       <p className="pop-label">Motion</p>
       <button
         type="button"

@@ -11,7 +11,7 @@ From the `web` folder, run `npm install` once, then `npm run dev`, and open the 
 ## What’s on the page
 
 - The coloured title is the board name. The pencil beside it renames it.
-- Along the top: add a task (green plus), filter (funnel), undo (curved arrow), settings (gear).
+- Along the top: filter (funnel), undo (curved arrow), settings (gear).
 - Three columns: **To do** (yellow), **Doing** (lavender), **Done** (mint).
 - **Pick for me** (the die) sits on To do. **Archive** (the box) sits on Done. The box does not do anything yet.
 - Hover a picture-button to see its name.
@@ -22,15 +22,15 @@ On a narrow window the columns sit one under another. A card can be dragged with
 
 Each card has a folder tab with its category (for example IT188 or Personal) and a title.
 
-- **To do** and **Done** cards stay short: title, a progress bar when the task has steps, and a due date or priority if one was set. Done cards also say **Cleared**.
+- **To do** and **Done** cards stay short: title, a progress bar when the task has steps, and a due date or priority if one was set. A Done card is faded, and a green check sits in its center.
 - **Doing** cards are open on the board. They list steps. If there are more than five, **show N more** reveals the rest.
-- Click a card (not a checkbox or button) to open it. Press Escape or **Close**, or click the dim area around it, to leave.
+- Click a card (not a checkbox or button) to open it. The step’s words are part of the card, so they open it too. Only the box marks that step done. Press Escape or the X, or click the dim area around it, to leave.
 
 The first visit starts from a sample board. After that, what you see is what this browser saved.
 
 ### Add a task
 
-Press the green plus. A “New task” card appears at the top of To do, in the Personal category. If that name is taken, the next one is “New task 2”, and so on. Open it to rename it (up to 80 characters). If you clear the title and leave the field, it becomes “New task” again.
+At the bottom of **To do** is a green plus button, as wide as the cards. Press it. A “New task” card appears at the bottom of To do, above that button, in the Personal category. If that name is taken, the next one is “New task 2”, and so on. Open it to rename it (up to 80 characters). If you clear the title and leave the field, it becomes “New task” again.
 
 ### Steps
 
@@ -38,11 +38,11 @@ On the open card, **Add a step** appends a step named “New step” (then “Ne
 
 ### Delete a card
 
-On the open card, press **Delete**. The card leaves the board. Undo puts it back. There is no extra confirm.
+On the open card, press the red button with the trash bin. A task you just added, and have not changed, leaves straight away. Any other task asks first. **Cancel** is the blue button with the back arrow and keeps the task. **Confirm** is the red button with the trash bin and deletes it. Undo puts a deleted card back.
 
 ### Move work along
 
-- Check the first unfinished step on a To do card that has no steps done yet. The card moves to Doing. Unchecking a step never sends a card backward.
+- Press the box beside the first unfinished step on a To do card that has no steps done yet. The card moves to Doing. The words next to the box do not check it. Unchecking a step never sends a card backward.
 - When every step is checked, the card glows and shows **Move to Done**. Press that when you mean it. The card does not jump to Done on its own.
 - A task with no steps has no **Move to Done** button. Drag it if you want it in another column.
 
@@ -58,12 +58,12 @@ Press the die. One To do card hops. The board prefers a sooner due date, then Hi
 
 - **Tiny first step** — a short note to yourself.
 - **Priority** — press to cycle High, Medium, Low, and none.
-- **Due date** — press the button and use the date picker. Clearing the date removes it.
-- **Repeat** — press to mark the card Weekly, press again to clear it. The app does not create the next occurrence.
-- **Card colour** — press to cycle the preset colours.
+- **Due date** — press the button. A calendar opens. Press a day to set it, or **Clear date** to remove it.
+- **Repeat** — press the button and choose **None**, **Daily**, **Weekly**, or **Every** plus a number of days. The app stores that choice and does not create the next occurrence.
+- **Card colour** — the button is a square of the card’s colour. Press it and choose another square from the grid.
 - **Notes and links** — plain text. Pasted links stay text; they are not opened as links.
 
-Collapsed cards show a yellow due badge for today (“Due today”), tomorrow (“Due tomorrow!”), or an overdue date. Other future dates show as a line of text. Doing cards phrase a date in the next week as a weekday (“due Saturday”) instead of “tomorrow”.
+Collapsed cards show a yellow due badge for today (“Due today”), tomorrow (“Due tomorrow!”), or an overdue date. Other future dates show as a line of text. Doing cards phrase a date in the next week as a weekday (“due Saturday”). Settings can switch those dates to mm/dd/yyyy. Today and tomorrow stay worded that way on a collapsed card.
 
 ## Filter
 
@@ -71,7 +71,7 @@ Press the funnel and choose a category, or **All**. Categories are the tabs alre
 
 ## Undo
 
-Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, filter, and progress style. It does not redo, and it does not restore the motion or sound switches. The button looks faded when there is nothing to undo. About forty changes are kept. They last for this visit only. Refresh keeps the board and clears the undo stack.
+Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, filter, and progress style. Motion, sound, and date format stay as they are. The button looks faded when there is nothing to undo. About forty changes are kept. They last for this visit only. Refresh keeps the board and clears the undo stack.
 
 ## Rename the board
 
@@ -82,9 +82,10 @@ Press the pencil, type up to 18 characters, and press Enter or click away. Escap
 Press the gear.
 
 - **Progress** — **Blocks** draws one segment per step. **Percent** draws one bar. Press the active choice again to let each card decide. Cards with more than ten steps always use a percent bar when you have not forced a style.
+- **Date format** — **Fri, Dec 18** is the starting choice: a short weekday, then the month and day. **mm/dd/yyyy** writes the same dates as numbers, such as 12/18/2026. The choice covers the due line on a card and the due button on the open card.
 - **Motion** — turns hover, settle, and the pixel burst on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved.
 - **Sound** — off until you turn it on. A short tick plays when you check a step. A short three-note chime plays when you move a card to Done. Unchecking is silent.
-- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion and sound from the file stay even if you undo the cards.
+- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion, sound, and date format from the file stay even if you undo the cards. A file saved before this choice existed opens with **Fri, Dec 18**.
 
 ## Troubleshooting
 

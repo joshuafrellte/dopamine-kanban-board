@@ -66,7 +66,7 @@ A kanban that stays obviously a kanban. Progress should feel good. No scores, ra
 - Due copy is not one phrase everywhere. A date that is tomorrow is the badge “Due tomorrow!” on a collapsed card, and “due Saturday” (or whatever that weekday is) on an expanded Doing card.
 - Overdue dates use the same yellow badge style as other due badges. There is no red warning state.
 - Settings progress choice overrides each card. With no choice, a card uses its own style, and any card with more than 10 subtasks uses a percent bar. The sample “Plan holiday gifts” card is marked percent on its own.
-- Undo does not cover motion, sound, or opening and closing the card. Ctrl+Z / Cmd+Z is ignored while an input or textarea is focused. Shift+Ctrl+Z is not redo. There is no redo stack.
+- Undo leaves out motion, sound, date format, and opening or closing the card. Ctrl+Z / Cmd+Z is ignored while an input or textarea is focused. Shift+Ctrl+Z is not redo. There is no redo stack.
 - Below 980px the three columns stack. Drag still uses mouse drag events; touch dragging is not implemented.
 - `mockup/icons/__pycache__/` is a leftover from a deleted icon-drawing script. Nothing in the page reads it.
 
@@ -82,6 +82,8 @@ Built in `web/` on 18 December 2026, after the prototype. Firebase and Google si
 | Add, rename, and remove a step; delete a card | Implemented. Add a step and delete-then-undo were used in the browser. |
 | Pointer drag for mouse and touch, columns stacking under 980px | Implemented. A synthesized pointer drag moved a card. At 390px wide the three columns stacked. A finger was not used. |
 | Vitest for movement, pick order, undo, and import refusal | Implemented (`npm test`). |
+| Due-date format in Settings: Fri, Dec 18 or mm/dd/yyyy | Implemented. Saved with the board. Older saves with no `dateFormat` stay on Fri, Dec 18. Checked in the browser: the toggle, a collapsed due line, the open-card button, a reload, and undo leaving the format in place. |
+| Done cards fade and show a centered check instead of “✓ Cleared” | Implemented. `check.svg` keeps the supplied thick mark. Done cards use `check-thin.svg`, the same shape with a thinner stroke. |
 | Archive behaviour, a Weekly scheduler, a category editor, opening links, tactile sounds, accounts | Not built. See the next section. |
 
 The prototype file was not given these features. It still resets on refresh.
@@ -91,7 +93,7 @@ The prototype file was not given these features. It still resets on refresh.
 These were left undesigned on purpose. The controls that exist today stay as they are until someone decides the open point. Do not fill them in as a side effect of other work.
 
 - **Archive.** The Done column shows a box button and it does nothing. Still open: whether a card leaves Done, where it goes, and whether it can come back.
-- **Weekly repeat.** The open card can say Weekly or nothing. Nothing is scheduled. Still open: when the next card appears, and whether its steps reset.
+- **Repeat.** The open card can store daily, weekly, every n days, or nothing. Nothing is scheduled. Still open: when the next card appears, and whether its steps reset.
 - **Categories.** A new card is Personal. The filter lists the category strings already on cards. Still open: typing a category on one card, versus a list that renames every card using that name.
 - **Notes and links.** The field is plain text. A pasted link is not opened. Still open: how a link should open.
 - **Tactile sound.** Checking a step plays a short beep and Done plays a short chime, only after Sound is turned on. Still open: which other actions make a noise, and whether those are samples or tones. The reason sound is wanted at all is [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). These beeps are not that design.
