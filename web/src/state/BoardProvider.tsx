@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { burst, playDone, playTick, setSoundEnabled } from "../audio.ts"
+import { burst, playDone, playMove, playTick, setSoundEnabled } from "../audio.ts"
 import { THEME_COLORS } from "../model/palette.ts"
-import { apply, parseSaved, toSaved } from "../model/rules.ts"
+import { apply, localISO, parseSaved, toSaved } from "../model/rules.ts"
 import { loadBoard, writeSaved } from "../model/storage.ts"
 import type { Action, ApplyResult, BoardState } from "../model/types.ts"
 import { BoardContext } from "./context.ts"
 
 export function BoardProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<BoardState>(() =>
-    loadBoard(!window.matchMedia("(prefers-reduced-motion: reduce)").matches),
-  )
+  const [state, setState] = useState<BoardState>(() => {
+    const loaded = loadBoard(!window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+    return apply(loaded, { type: "spawnRepeats", today: localISO(new Date()) }).state
+  })
   const [status, setStatus] = useState("")
   const burstAt = useRef<{ x: number; y: number } | null>(null)
 
@@ -24,6 +25,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     if (applied.say) setStatus(applied.say)
     setSoundEnabled(applied.state.sound)
     if (applied.sound === "tick") playTick()
+    if (applied.sound === "move") playMove()
     if (applied.sound === "done") {
       playDone()
       if (applied.state.motion && applied.burstColor && burstAt.current) {
@@ -84,10 +86,27 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--stage-done", THEME_COLORS[state.theme.done].hex)
   }, [state.motion, state.title, state.theme])
 
-  const { title, cards, filter, progressMode, dateFormat, theme, motion, sound } = state
+  const { title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound } = state
   useEffect(() => {
-    writeSaved({ version: 1, title, cards, filter, progressMode, dateFormat, theme, motion, sound })
-  }, [title, cards, filter, progressMode, dateFormat, theme, motion, sound])
+    writeSaved(toSaved(state))
+  }, [state, title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound])
+
+  useEffect(() => {
+    let day = localISO(new Date())
+    function onMaybeNewDay() {
+      if (document.visibilityState === "hidden") return
+      const today = localISO(new Date())
+      if (today === day) return
+      day = today
+      act({ type: "spawnRepeats", today })
+    }
+    document.addEventListener("visibilitychange", onMaybeNewDay)
+    const timer = window.setInterval(onMaybeNewDay, 60_000)
+    return () => {
+      document.removeEventListener("visibilitychange", onMaybeNewDay)
+      window.clearInterval(timer)
+    }
+  }, [act])
 
   useEffect(() => {
     if (!state.settleToken || !state.justMovedId) return
@@ -119,7 +138,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       if (!state.panel) return
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest(".popover, .settings-modal, #filterBtn, #settingsBtn")) return
+      if (target.closest(".popover, .settings-modal, #archiveBtn, #filterBtn, #settingsBtn")) return
       act({ type: "closePanel" })
     }
     document.addEventListener("click", onClick)

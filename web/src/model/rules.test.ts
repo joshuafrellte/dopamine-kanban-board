@@ -74,10 +74,11 @@ describe("column movement", () => {
     ])
     const once = apply(start, { type: "toggleSub", cardId: "a", subId: "1" })
     expect(once.state.cards[0].column).toBe("doing")
-    expect(once.sound).toBe("tick")
+    expect(once.sound).toBe("move")
     expect(once.say).toBe("Write moved to Doing.")
     const twice = apply(once.state, { type: "toggleSub", cardId: "a", subId: "2" })
     expect(twice.state.cards[0].column).toBe("doing")
+    expect(twice.sound).toBe("tick")
     expect(twice.say).toBe("Write is ready to move to Done.")
     expect(twice.state.cards[0].column).not.toBe("done")
   })
@@ -128,6 +129,17 @@ describe("column movement", () => {
     const moved = apply(start, { type: "moveCard", id: "b", column: "todo", beforeId: "a" })
     expect(moved.state.cards.map((card) => card.id)).toEqual(["b", "a"])
     expect(moved.state.history).toHaveLength(1)
+    expect(moved.sound).toBeUndefined()
+  })
+
+  it("clicks when a card enters Doing, knocks when it enters Done, and stays quiet back in To do", () => {
+    const start = board([task({ id: "a", column: "todo", title: "Write" })])
+    const doing = apply(start, { type: "moveCard", id: "a", column: "doing", beforeId: null })
+    expect(doing.sound).toBe("move")
+    const done = apply(doing.state, { type: "moveCard", id: "a", column: "done", beforeId: null })
+    expect(done.sound).toBe("done")
+    const back = apply(done.state, { type: "moveCard", id: "a", column: "todo", beforeId: null })
+    expect(back.sound).toBeUndefined()
   })
 })
 
@@ -304,5 +316,130 @@ describe("import", () => {
     expect(back.state.sound).toBe(true)
     expect(back.state.dateFormat).toBe("numeric")
     expect(back.state.theme.todo).toBe("pink")
+  })
+
+  it("reads an older save with no archive and no schedules, and refuses a bad one", () => {
+    const saved = toSaved(emptyBoard(true))
+    const old = { ...saved } as { archived?: unknown; schedules?: unknown }
+    delete old.archived
+    delete old.schedules
+    expect(parseSaved(old)?.archived).toEqual([])
+    expect(parseSaved(old)?.schedules).toEqual([])
+    expect(parseSaved({ ...saved, archived: {} })).toBeNull()
+    expect(parseSaved({ ...saved, schedules: [{ id: "s", repeat: { kind: "daily" }, nextDue: "soon" }] })).toBeNull()
+  })
+})
+
+describe("archive", () => {
+  it("files a card and puts it back in the column it left", () => {
+    const start = board([
+      task({ id: "a", column: "doing", title: "Write" }),
+      task({ id: "b", column: "todo", title: "Read" }),
+    ])
+    const filed = apply(start, { type: "archiveCard", id: "a" })
+    expect(filed.state.cards.map((card) => card.id)).toEqual(["b"])
+    expect(filed.state.archived.map((card) => card.id)).toEqual(["a"])
+    expect(filed.say).toBe("Archived Write.")
+    const back = apply(filed.state, { type: "restoreCard", id: "a" })
+    expect(back.state.archived).toHaveLength(0)
+    expect(back.state.cards.find((card) => card.id === "a")?.column).toBe("doing")
+    const undone = apply(filed.state, { type: "undo" })
+    expect(undone.state.cards.map((card) => card.id)).toEqual(["a", "b"])
+    expect(undone.state.archived).toHaveLength(0)
+  })
+})
+
+describe("repeat", () => {
+  function weekly(due: string | null, column: Card["column"] = "doing") {
+    return board([
+      task({
+        id: "a",
+        column,
+        title: "Water",
+        due,
+        repeat: { kind: "weekly" },
+        tiny: "Fill the can",
+        notes: "The fern",
+        subtasks: [step("1", true), step("2", column === "doing")],
+      }),
+    ])
+  }
+
+  it("keeps the finished card and waits for one copy on the next due date", () => {
+    const done = apply(weekly("2026-12-18"), { type: "finish", id: "a", today: "2026-12-18" })
+    expect(done.state.cards).toHaveLength(1)
+    expect(done.state.cards[0].column).toBe("done")
+    expect(done.state.cards[0].subtasks.every((sub) => sub.done)).toBe(true)
+    expect(done.state.schedules[0].nextDue).toBe("2026-12-25")
+    const early = apply(done.state, { type: "spawnRepeats", today: "2026-12-24" })
+    expect(early.state).toBe(done.state)
+    const due = apply(done.state, { type: "spawnRepeats", today: "2026-12-25" })
+    const copy = due.state.cards.find((card) => card.column === "todo")
+    expect(copy?.title).toBe("Water")
+    expect(copy?.due).toBe("2026-12-25")
+    expect(copy?.tiny).toBe("Fill the can")
+    expect(copy?.subtasks.map((sub) => sub.done)).toEqual([false, false])
+    expect(copy?.seriesId).toBe(done.state.schedules[0].id)
+    const again = apply(due.state, { type: "spawnRepeats", today: "2026-12-25" })
+    expect(again.state.cards.filter((card) => card.column === "todo")).toHaveLength(1)
+  })
+
+  it("adds one card after several missed weeks, not a pile", () => {
+    const done = apply(weekly("2026-11-06"), { type: "finish", id: "a", today: "2026-11-06" })
+    expect(done.state.schedules[0].nextDue).toBe("2026-11-13")
+    const later = apply(done.state, { type: "spawnRepeats", today: "2026-12-18" })
+    expect(later.state.cards.filter((card) => card.column === "todo")).toHaveLength(1)
+    expect(later.state.cards.find((card) => card.column === "todo")?.due).toBe("2026-11-13")
+  })
+
+  it("lands a late finish on a future date and does not spawn another card today", () => {
+    const done = apply(weekly("2026-12-04"), { type: "finish", id: "a", today: "2026-12-30" })
+    expect(done.state.schedules[0].nextDue).toBe("2027-01-01")
+    const spawned = apply(done.state, { type: "spawnRepeats", today: "2026-12-30" })
+    expect(spawned.state).toBe(done.state)
+  })
+
+  it("counts from the finish day when the card has no due date", () => {
+    const done = apply(weekly(null), { type: "finish", id: "a", today: "2026-12-18" })
+    expect(done.state.schedules[0].nextDue).toBe("2026-12-25")
+  })
+
+  it("uses the edited card as the next template", () => {
+    let state = apply(weekly("2026-12-18"), { type: "open", id: "a" }).state
+    state = apply(state, { type: "setField", field: "title", value: "Plants" }).state
+    const done = apply(state, { type: "finish", id: "a", today: "2026-12-18" })
+    expect(done.state.schedules[0].template.title).toBe("Plants")
+  })
+
+  it("stops future copies when the active card's repeat is cleared, and not when the receipt's is", () => {
+    const done = apply(weekly("2026-12-18"), { type: "finish", id: "a", today: "2026-12-18" })
+    let receipt = apply(done.state, { type: "open", id: "a" }).state
+    receipt = apply(receipt, { type: "setRepeat", repeat: null }).state
+    expect(receipt.schedules).toHaveLength(1)
+    const due = apply(done.state, { type: "spawnRepeats", today: "2026-12-25" })
+    const copy = due.state.cards.find((card) => card.column === "todo")!
+    let cleared = apply(due.state, { type: "open", id: copy.id }).state
+    cleared = apply(cleared, { type: "setRepeat", repeat: null }).state
+    expect(cleared.schedules).toHaveLength(0)
+    expect(apply(cleared, { type: "spawnRepeats", today: "2026-12-25" }).state).toBe(cleared)
+  })
+
+  it("stops future copies when the active card is archived, and not when the receipt is", () => {
+    const done = apply(weekly("2026-12-18"), { type: "finish", id: "a", today: "2026-12-18" })
+    const filed = apply(done.state, { type: "archiveCard", id: "a" })
+    expect(filed.state.schedules).toHaveLength(1)
+    const due = apply(filed.state, { type: "spawnRepeats", today: "2026-12-25" })
+    const copy = due.state.cards.find((card) => card.column === "todo")!
+    const away = apply(due.state, { type: "archiveCard", id: copy.id })
+    expect(away.state.schedules).toHaveLength(0)
+    expect(apply(away.state, { type: "spawnRepeats", today: "2027-01-01" }).state.cards).toHaveLength(0)
+  })
+
+  it("does not create a second copy when the receipt is back in To do", () => {
+    const done = apply(weekly("2026-12-18"), { type: "finish", id: "a", today: "2026-12-18" })
+    const back = apply(done.state, { type: "moveCard", id: "a", column: "todo", beforeId: null, today: "2026-12-25" })
+    const spawned = apply(back.state, { type: "spawnRepeats", today: "2026-12-25" })
+    expect(spawned.state).toBe(back.state)
+    expect(spawned.state.cards.filter((card) => card.column === "todo")).toHaveLength(1)
   })
 })

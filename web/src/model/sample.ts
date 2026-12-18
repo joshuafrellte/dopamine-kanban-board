@@ -51,6 +51,8 @@ export function createSample(motion: boolean, now = new Date()): BoardState {
     settleToken: 0,
     pickToken: 0,
     history: [],
+    archived: [],
+    schedules: [],
     cards: [
       card("net", "todo", "Network design in Packet Tracer", "IT188", "blue", {
         due: dueIso,

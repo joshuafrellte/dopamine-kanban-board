@@ -33,17 +33,34 @@ export function Board() {
   const overRef = useRef<ColumnId | null>(null)
   const slotRef = useRef<Slot | null>(null)
   const suppress = useRef(false)
+  const archiveRef = useRef(false)
   const [draggingId, setDraggingId] = useState<string | null>(null)
   const [over, setOver] = useState<ColumnId | null>(null)
   const [slot, setSlot] = useState<Slot | null>(null)
 
+  function setArchiveHot(on: boolean) {
+    archiveRef.current = on
+    document.getElementById("archiveBtn")?.classList.toggle("hot", on)
+  }
+
   function clearDrag() {
     document.body.classList.remove("dragging")
+    setArchiveHot(false)
     setDraggingId(null)
     setOver(null)
     setSlot(null)
     overRef.current = null
     slotRef.current = null
+  }
+
+  function swallowNextClick() {
+    const stop = (event: Event) => {
+      event.preventDefault()
+      event.stopPropagation()
+      document.removeEventListener("click", stop, true)
+    }
+    document.addEventListener("click", stop, true)
+    window.setTimeout(() => document.removeEventListener("click", stop, true), 100)
   }
 
   function onPointerDown(event: PointerEvent<HTMLDivElement>) {
@@ -68,10 +85,23 @@ export function Board() {
     if (!drag.active) {
       if (Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 6) return
       drag.active = true
-      boardRef.current?.setPointerCapture(event.pointerId)
+      try {
+        boardRef.current?.setPointerCapture(event.pointerId)
+      } catch {
+        /* Capture is optional. The move still follows the pointer events that reach the board. */
+      }
       setDraggingId(drag.id)
       document.body.classList.add("dragging")
     }
+    if (overArchive(event.clientX, event.clientY)) {
+      setArchiveHot(true)
+      overRef.current = null
+      slotRef.current = null
+      setOver(null)
+      setSlot(null)
+      return
+    }
+    setArchiveHot(false)
     const col = columnAt(event.clientX, event.clientY)
     const column = col?.dataset.col
     if (!col || (column !== "todo" && column !== "doing" && column !== "done")) {
@@ -92,7 +122,10 @@ export function Board() {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) return
     dragRef.current = null
-    if (drag.active && overRef.current && slotRef.current) {
+    if (drag.active && archiveRef.current) {
+      act({ type: "archiveCard", id: drag.id })
+      swallowNextClick()
+    } else if (drag.active && overRef.current && slotRef.current) {
       act({
         type: "moveCard",
         id: drag.id,
@@ -179,11 +212,6 @@ export function Board() {
                     <img src={icons.die} alt="" />
                   </button>
                 )}
-                {col.id === "done" && (
-                  <button type="button" className="icon" data-tip="Archive" aria-label="Archive">
-                    <img src={icons.archive} alt="" />
-                  </button>
-                )}
               </div>
               <div className="cards">
                 {cards.length ? (
@@ -206,6 +234,10 @@ export function Board() {
       )}
     </>
   )
+}
+
+function overArchive(x: number, y: number): boolean {
+  return !!document.elementFromPoint(x, y)?.closest("#archiveBtn")
 }
 
 function columnAt(x: number, y: number): HTMLElement | null {

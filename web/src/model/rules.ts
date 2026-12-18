@@ -11,6 +11,8 @@ import type {
   ProgressMode,
   ProgressStyle,
   Repeat,
+  RepeatSchedule,
+  RepeatTemplate,
   SavedBoard,
   Snapshot,
   Subtask,
@@ -60,6 +62,84 @@ function cleanRepeat(repeat: Repeat | null): Repeat | null {
   return { kind: "days", n }
 }
 
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+
+function clock(today?: string): string {
+  return today && ISO_DAY.test(today) ? today : localISO(new Date())
+}
+
+function dayStamp(iso: string): number {
+  const [y, m, d] = iso.split("-").map(Number)
+  return Math.round(new Date(y, m - 1, d).getTime() / 86400000)
+}
+
+function addDays(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number)
+  const date = new Date(y, m - 1, d)
+  date.setDate(date.getDate() + days)
+  return localISO(date)
+}
+
+function repeatStep(repeat: Repeat): number {
+  if (repeat.kind === "daily") return 1
+  if (repeat.kind === "weekly") return 7
+  return repeat.n
+}
+
+export function nextRepeatDue(anchor: string, repeat: Repeat, today: string): string {
+  const step = repeatStep(repeat)
+  const from = dayStamp(anchor)
+  const now = dayStamp(today)
+  let hops = 1
+  if (from + step <= now) hops = Math.floor((now - from) / step) + 1
+  let due = addDays(anchor, hops * step)
+  if (dayStamp(due) <= now) due = addDays(due, step)
+  return due
+}
+
+function templateFrom(card: Card): RepeatTemplate {
+  return {
+    title: card.title,
+    category: card.category,
+    color: card.color,
+    priority: card.priority,
+    progressStyle: card.progressStyle,
+    tiny: card.tiny,
+    notes: card.notes,
+    steps: card.subtasks.map((sub) => sub.title),
+  }
+}
+
+function withSeries(
+  schedules: RepeatSchedule[],
+  card: Card,
+  today: string,
+): { schedules: RepeatSchedule[]; seriesId?: string } {
+  if (!card.repeat || card.column === "done") return { schedules, seriesId: card.seriesId }
+  const id = card.seriesId ?? uid()
+  const schedule: RepeatSchedule = {
+    id,
+    repeat: card.repeat,
+    nextDue: nextRepeatDue(card.due ?? today, card.repeat, today),
+    template: templateFrom(card),
+  }
+  return { schedules: [...schedules.filter((item) => item.id !== id), schedule], seriesId: id }
+}
+
+function dropSchedule(schedules: RepeatSchedule[], card: Card): RepeatSchedule[] {
+  if (card.column === "done" || !card.seriesId) return schedules
+  return schedules.filter((item) => item.id !== card.seriesId)
+}
+
+function appendInColumn(cards: Card[], card: Card): Card[] {
+  let last = -1
+  cards.forEach((item, index) => {
+    if (item.column === card.column) last = index
+  })
+  const at = last + 1
+  return [...cards.slice(0, at), card, ...cards.slice(at)]
+}
+
 export function doneCount(card: Card): number {
   return card.subtasks.filter((sub) => sub.done).length
 }
@@ -107,9 +187,9 @@ export function dueInfo(iso: string | null, today = new Date(), format: DateForm
 }
 
 export function priorityPhrase(priority: Priority): string {
-  if (priority === "high") return "▲ High priority"
-  if (priority === "medium") return "Priority medium"
-  if (priority === "low") return "Priority low"
+  if (priority === "high") return "▲ High"
+  if (priority === "medium") return "Medium"
+  if (priority === "low") return "Low"
   return ""
 }
 
@@ -154,6 +234,8 @@ function snapshotOf(state: BoardState): Snapshot {
   return {
     title: state.title,
     cards: structuredClone(state.cards),
+    archived: structuredClone(state.archived),
+    schedules: structuredClone(state.schedules),
     filter: state.filter,
     progressMode: state.progressMode,
   }
@@ -263,6 +345,8 @@ export function toSaved(state: BoardState): SavedBoard {
     theme: { ...state.theme },
     motion: state.motion,
     sound: state.sound,
+    archived: structuredClone(state.archived),
+    schedules: structuredClone(state.schedules),
   }
 }
 
@@ -276,6 +360,8 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     theme: { ...saved.theme },
     motion: saved.motion,
     sound: saved.sound,
+    archived: structuredClone(saved.archived),
+    schedules: structuredClone(saved.schedules),
     panel: null,
     openId: null,
     pickedId: null,
@@ -300,6 +386,7 @@ function parseCard(item: unknown): Card | null {
   if (!(card.due === null || (typeof card.due === "string" && /^\d{4}-\d{2}-\d{2}$/.test(card.due)))) return null
   if (card.progressStyle !== "segments" && card.progressStyle !== "percent") return null
   if (typeof card.tiny !== "string" || typeof card.notes !== "string") return null
+  if (card.seriesId !== undefined && (typeof card.seriesId !== "string" || !card.seriesId)) return null
   const repeat = parseRepeat(card.repeat)
   if (repeat === undefined) return null
   if (typeof card.showAll !== "boolean" || !Array.isArray(card.subtasks)) return null
@@ -325,6 +412,7 @@ function parseCard(item: unknown): Card | null {
     tiny: card.tiny,
     notes: card.notes,
     repeat,
+    ...(typeof card.seriesId === "string" ? { seriesId: card.seriesId } : {}),
     showAll: card.showAll,
     subtasks,
     ...(card.fresh === true ? { fresh: true } : {}),
@@ -350,6 +438,10 @@ export function parseSaved(data: unknown): SavedBoard | null {
     ids.add(card.id)
     cards.push(card)
   }
+  const archived = parseArchived(raw.archived, ids)
+  if (!archived) return null
+  const schedules = parseSchedules(raw.schedules)
+  if (!schedules) return null
   return {
     version: 1,
     title: raw.title,
@@ -360,6 +452,74 @@ export function parseSaved(data: unknown): SavedBoard | null {
     theme,
     motion: raw.motion,
     sound: raw.sound,
+    archived,
+    schedules,
+  }
+}
+
+function parseArchived(value: unknown, ids: Set<string>): Card[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const archived: Card[] = []
+  for (const item of value) {
+    const card = parseCard(item)
+    if (!card || ids.has(card.id)) return null
+    ids.add(card.id)
+    archived.push(card)
+  }
+  return archived
+}
+
+function parseSchedules(value: unknown): RepeatSchedule[] | null {
+  if (value === undefined) return []
+  if (!Array.isArray(value)) return null
+  const schedules: RepeatSchedule[] = []
+  const seen = new Set<string>()
+  for (const item of value) {
+    const schedule = parseSchedule(item)
+    if (!schedule || seen.has(schedule.id)) return null
+    seen.add(schedule.id)
+    schedules.push(schedule)
+  }
+  return schedules
+}
+
+function parseSchedule(item: unknown): RepeatSchedule | null {
+  if (!item || typeof item !== "object") return null
+  const raw = item as Record<string, unknown>
+  if (typeof raw.id !== "string" || !raw.id) return null
+  const repeat = parseRepeat(raw.repeat)
+  if (!repeat) return null
+  if (typeof raw.nextDue !== "string" || !ISO_DAY.test(raw.nextDue)) return null
+  const template = parseTemplate(raw.template)
+  if (!template) return null
+  return { id: raw.id, repeat, nextDue: raw.nextDue, template }
+}
+
+function parseTemplate(item: unknown): RepeatTemplate | null {
+  if (!item || typeof item !== "object") return null
+  const raw = item as Record<string, unknown>
+  if (typeof raw.title !== "string" || typeof raw.category !== "string") return null
+  if (typeof raw.color !== "string" || !(raw.color in COLORS)) return null
+  if (!(raw.priority === null || raw.priority === "high" || raw.priority === "medium" || raw.priority === "low")) {
+    return null
+  }
+  if (raw.progressStyle !== "segments" && raw.progressStyle !== "percent") return null
+  if (typeof raw.tiny !== "string" || typeof raw.notes !== "string" || !Array.isArray(raw.steps)) return null
+  const steps: string[] = []
+  for (const step of raw.steps) {
+    if (typeof step !== "string") return null
+    steps.push(step)
+  }
+  return {
+    title: raw.title,
+    category: raw.category,
+    color: raw.color as RepeatTemplate["color"],
+    priority: raw.priority,
+    progressStyle: raw.progressStyle,
+    tiny: raw.tiny,
+    notes: raw.notes,
+    steps,
   }
 }
 
@@ -414,18 +574,24 @@ function toggleSub(state: BoardState, cardId: string, subId: string): ApplyResul
       justSubId: subId,
     },
     say,
-    sound: checking ? "tick" : undefined,
+    sound: moved ? "move" : checking ? "tick" : undefined,
   }
 }
 
-function finish(state: BoardState, id: string): ApplyResult {
+function finish(state: BoardState, id: string, today?: string): ApplyResult {
   const card = state.cards.find((item) => item.id === id)
   if (!card) return { state }
   const next = withHistory(state)
+  const remembered = withSeries(next.schedules, card, clock(today))
+  const tagged = mapCard(next.cards, id, (item) => ({
+    ...item,
+    ...(remembered.seriesId ? { seriesId: remembered.seriesId } : {}),
+  }))
   return {
     state: {
       ...next,
-      cards: placeInColumn(next.cards, id, "done"),
+      cards: placeInColumn(tagged, id, "done"),
+      schedules: remembered.schedules,
       openId: null,
       panel: null,
       justMovedId: id,
@@ -437,12 +603,28 @@ function finish(state: BoardState, id: string): ApplyResult {
   }
 }
 
-function moveCard(state: BoardState, id: string, column: ColumnId, beforeId: string | null): ApplyResult {
+function moveCard(
+  state: BoardState,
+  id: string,
+  column: ColumnId,
+  beforeId: string | null,
+  today?: string,
+): ApplyResult {
   const item = state.cards.find((card) => card.id === id)
   if (!item || beforeId === id || sameSlot(state, item, column, beforeId)) return { state }
   const next = withHistory(state)
   const rest = next.cards.filter((card) => card.id !== id)
-  const moved = { ...item, column, ...(item.fresh ? { fresh: false } : {}) }
+  let moved = { ...item, column, ...(item.fresh ? { fresh: false } : {}) }
+  let schedules = next.schedules
+  let sound: ApplyResult["sound"]
+  if (item.column !== column && column === "done") {
+    const remembered = withSeries(schedules, item, clock(today))
+    schedules = remembered.schedules
+    if (remembered.seriesId) moved = { ...moved, seriesId: remembered.seriesId }
+    sound = "done"
+  } else if (item.column !== column && column === "doing") {
+    sound = "move"
+  }
   let cards: Card[]
   if (beforeId) {
     const at = rest.findIndex((card) => card.id === beforeId)
@@ -458,10 +640,12 @@ function moveCard(state: BoardState, id: string, column: ColumnId, beforeId: str
     state: {
       ...next,
       cards,
+      schedules,
       justMovedId: id,
       settleToken: next.settleToken + 1,
       pickedId: null,
     },
+    sound,
   }
 }
 
@@ -473,6 +657,106 @@ function pickOne(state: BoardState): ApplyResult {
   return {
     state: { ...state, pickedId: chosen.id, pickToken: state.pickToken + 1 },
     say: "Picked " + chosen.title + ".",
+  }
+}
+
+function archiveCard(state: BoardState, id: string): ApplyResult {
+  const card = state.cards.find((item) => item.id === id)
+  if (!card) return { state }
+  const next = withHistory(state)
+  return {
+    state: {
+      ...next,
+      cards: next.cards.filter((item) => item.id !== id),
+      archived: [...next.archived, card],
+      schedules: dropSchedule(next.schedules, card),
+      openId: next.openId === id ? null : next.openId,
+      pickedId: next.pickedId === id ? null : next.pickedId,
+    },
+    say: "Archived " + card.title + ".",
+  }
+}
+
+function restoreCard(state: BoardState, id: string): ApplyResult {
+  const card = state.archived.find((item) => item.id === id)
+  if (!card) return { state }
+  const next = withHistory(state)
+  return {
+    state: {
+      ...next,
+      archived: next.archived.filter((item) => item.id !== id),
+      cards: appendInColumn(next.cards, card),
+      panel: null,
+      justMovedId: id,
+      settleToken: next.settleToken + 1,
+    },
+    say: "Put " + card.title + " back.",
+  }
+}
+
+function spawnRepeats(state: BoardState, today: string): ApplyResult {
+  const day = clock(today)
+  const pending = state.schedules.filter(
+    (schedule) =>
+      schedule.nextDue <= day && !state.cards.some((card) => card.seriesId === schedule.id && card.column !== "done"),
+  )
+  if (!pending.length) return { state }
+  const next = withHistory(state)
+  let cards = next.cards
+  let lastId = ""
+  for (const schedule of pending) {
+    const card: Card = {
+      id: uid(),
+      seriesId: schedule.id,
+      column: "todo",
+      title: schedule.template.title,
+      category: schedule.template.category,
+      color: schedule.template.color,
+      priority: schedule.template.priority,
+      due: schedule.nextDue,
+      progressStyle: schedule.template.progressStyle,
+      tiny: schedule.template.tiny,
+      notes: schedule.template.notes,
+      repeat: schedule.repeat,
+      showAll: false,
+      subtasks: schedule.template.steps.map((title) => ({ id: uid(), title, done: false })),
+    }
+    cards = appendInColumn(cards, card)
+    lastId = card.id
+  }
+  return {
+    state: {
+      ...next,
+      cards,
+      justMovedId: lastId,
+      settleToken: next.settleToken + 1,
+    },
+  }
+}
+
+function setRepeat(state: BoardState, repeat: Repeat | null, history: boolean): ApplyResult {
+  if (!state.openId) return { state }
+  const open = state.cards.find((card) => card.id === state.openId)
+  if (!open) return { state }
+  const cleaned = cleanRepeat(repeat)
+  const next = history ? withHistory(state) : state
+  let seriesId = open.seriesId
+  let schedules = next.schedules
+  if (open.column !== "done") {
+    if (cleaned) seriesId = seriesId ?? uid()
+    else if (seriesId) schedules = schedules.filter((item) => item.id !== seriesId)
+    if (cleaned && seriesId) {
+      schedules = schedules.map((item) => (item.id === seriesId ? { ...item, repeat: cleaned } : item))
+    }
+  }
+  return {
+    state: {
+      ...next,
+      schedules,
+      cards: mapCard(next.cards, open.id, (card) =>
+        keptFresh(open, { ...card, repeat: cleaned, ...(seriesId ? { seriesId } : {}) }),
+      ),
+    },
   }
 }
 
@@ -488,6 +772,8 @@ function undo(state: BoardState): ApplyResult {
       cards: structuredClone(prev.cards),
       filter: prev.filter,
       progressMode: prev.progressMode,
+      archived: structuredClone(prev.archived),
+      schedules: structuredClone(prev.schedules),
       history,
       openId,
       justMovedId: null,
@@ -502,9 +788,15 @@ export function apply(state: BoardState, action: Action): ApplyResult {
     case "toggleSub":
       return toggleSub(state, action.cardId, action.subId)
     case "finish":
-      return finish(state, action.id)
+      return finish(state, action.id, action.today)
     case "moveCard":
-      return moveCard(state, action.id, action.column, action.beforeId)
+      return moveCard(state, action.id, action.column, action.beforeId, action.today)
+    case "archiveCard":
+      return archiveCard(state, action.id)
+    case "restoreCard":
+      return restoreCard(state, action.id)
+    case "spawnRepeats":
+      return spawnRepeats(state, action.today)
     case "pick":
       return pickOne(state)
     case "add": {
@@ -586,9 +878,7 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       if (!(action.color in COLORS)) return { state }
       return { state: editOpen(state, (card) => ({ ...card, color: action.color }), true) }
     case "setRepeat":
-      return {
-        state: editOpen(state, (card) => ({ ...card, repeat: cleanRepeat(action.repeat) }), action.history !== false),
-      }
+      return setRepeat(state, action.repeat, action.history !== false)
     case "setDue":
       return { state: editOpen(state, (card) => ({ ...card, due: action.due }), true) }
     case "pushHistory":
@@ -647,9 +937,15 @@ export function apply(state: BoardState, action: Action): ApplyResult {
     case "deleteCard": {
       if (!state.openId) return { state }
       const id = state.openId
+      const card = state.cards.find((item) => item.id === id)
       const next = withHistory(state)
       return {
-        state: { ...next, cards: next.cards.filter((card) => card.id !== id), openId: null },
+        state: {
+          ...next,
+          cards: next.cards.filter((item) => item.id !== id),
+          schedules: card ? dropSchedule(next.schedules, card) : next.schedules,
+          openId: null,
+        },
         say: "Card deleted.",
       }
     }
@@ -704,5 +1000,7 @@ export function emptyBoard(motion: boolean): BoardState {
     pickToken: 0,
     history: [],
     cards: [],
+    archived: [],
+    schedules: [],
   }
 }

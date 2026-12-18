@@ -30,6 +30,24 @@ export interface Subtask {
 
 export type Repeat = { kind: "daily" } | { kind: "weekly" } | { kind: "days"; n: number }
 
+export interface RepeatTemplate {
+  title: string
+  category: string
+  color: ColorKey
+  priority: Priority
+  progressStyle: ProgressStyle
+  tiny: string
+  notes: string
+  steps: string[]
+}
+
+export interface RepeatSchedule {
+  id: string
+  repeat: Repeat
+  nextDue: string
+  template: RepeatTemplate
+}
+
 export interface Card {
   id: string
   column: ColumnId
@@ -42,6 +60,7 @@ export interface Card {
   tiny: string
   notes: string
   repeat: Repeat | null
+  seriesId?: string
   showAll: boolean
   subtasks: Subtask[]
   fresh?: boolean
@@ -50,6 +69,8 @@ export interface Card {
 export interface Snapshot {
   title: string
   cards: Card[]
+  archived: Card[]
+  schedules: RepeatSchedule[]
   filter: string | null
   progressMode: ProgressMode
 }
@@ -57,7 +78,9 @@ export interface Snapshot {
 export interface BoardState {
   title: string
   filter: string | null
-  panel: "filter" | "settings" | null
+  panel: "filter" | "settings" | "archive" | null
+  archived: Card[]
+  schedules: RepeatSchedule[]
   progressMode: ProgressMode
   dateFormat: DateFormat
   theme: BoardTheme
@@ -83,18 +106,23 @@ export interface SavedBoard {
   theme: BoardTheme
   motion: boolean
   sound: boolean
+  archived: Card[]
+  schedules: RepeatSchedule[]
 }
 
 export type Action =
   | { type: "toggleSub"; cardId: string; subId: string }
-  | { type: "finish"; id: string }
-  | { type: "moveCard"; id: string; column: ColumnId; beforeId: string | null }
+  | { type: "finish"; id: string; today?: string }
+  | { type: "moveCard"; id: string; column: ColumnId; beforeId: string | null; today?: string }
+  | { type: "archiveCard"; id: string }
+  | { type: "restoreCard"; id: string }
+  | { type: "spawnRepeats"; today: string }
   | { type: "pick" }
   | { type: "add" }
   | { type: "renameBoard"; title: string }
   | { type: "setFilter"; filter: string | null }
   | { type: "clearFilter" }
-  | { type: "togglePanel"; panel: "filter" | "settings" }
+  | { type: "togglePanel"; panel: "filter" | "settings" | "archive" }
   | { type: "closePanel" }
   | { type: "setProgress"; mode: ProgressStyle }
   | { type: "setDateFormat"; format: DateFormat }
@@ -123,6 +151,6 @@ export type Action =
 export interface ApplyResult {
   state: BoardState
   say?: string
-  sound?: "tick" | "done"
+  sound?: "tick" | "move" | "done"
   burstColor?: string
 }

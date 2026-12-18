@@ -113,10 +113,30 @@ h1.logo text { font-family: "Press Start 2P", monospace; }
   transform-origin: top center;
 }
 .icon:disabled { opacity: 0.35; cursor: default; }
+#archiveBtn img.open { display: none; }
+#archiveBtn.hot img.shut { display: none; }
+#archiveBtn.hot img.open { display: block; }
+.popover.archive-pop { max-height: 320px; overflow: auto; }
+.archive-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.archive-row span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
+.archive-row .btn { flex: none; padding: 6px 8px; }
 body.motion .icon:not(:disabled):hover img { transform: translateY(-2px); }
 body.motion .icon.pencil:not(:disabled):hover img { transform: translateY(-8px); }
 body.motion .icon.undo:not(:disabled):hover img { transform: translate(3px, -3px); }
 body.motion .icon.gear:not(:disabled):hover img { transform: translate(-6px, -2px) scale(0.75); }
+body.dragging #archiveBtn img { transform: none; }
 .icon:hover::after, .icon:focus-visible::after {
   content: attr(data-tip);
   position: absolute;

@@ -62,6 +62,18 @@ export function Header() {
         <button
           type="button"
           className="icon"
+          id="archiveBtn"
+          data-tip="Archive"
+          aria-label="Archive"
+          aria-pressed={state.panel === "archive"}
+          onClick={() => act({ type: "togglePanel", panel: "archive" })}
+        >
+          <img className="shut" src={icons.archive} alt="" />
+          <img className="open" src={icons.archiveOpen} alt="" />
+        </button>
+        <button
+          type="button"
+          className="icon"
           id="filterBtn"
           data-tip="Filter"
           aria-label="Filter"
@@ -97,9 +109,32 @@ export function Header() {
             <FilterPanel />
           </div>
         )}
+        {state.panel === "archive" && (
+          <div className="popover archive-pop" onClick={(event) => event.stopPropagation()}>
+            <ArchivePanel />
+          </div>
+        )}
       </div>
     </header>
     {state.panel === "settings" && <SettingsModal />}
+    </>
+  )
+}
+
+function ArchivePanel() {
+  const { state, act } = useBoard()
+  if (!state.archived.length) return <p className="pop-label">The box is empty.</p>
+  return (
+    <>
+      <p className="pop-label">Archive</p>
+      {[...state.archived].reverse().map((card) => (
+        <div className="archive-row" key={card.id}>
+          <span>{card.title}</span>
+          <button type="button" className="btn" onClick={() => act({ type: "restoreCard", id: card.id })}>
+            Put back
+          </button>
+        </div>
+      ))}
     </>
   )
 }

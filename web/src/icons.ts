@@ -1,4 +1,5 @@
 import archive from "@icons/archive.svg"
+import archiveOpen from "@icons/archive-open.svg"
 import back from "@icons/back.svg"
 import check from "@icons/check.svg"
 import checkThin from "@icons/check-thin.svg"
@@ -11,4 +12,4 @@ import trash from "@icons/trash.svg"
 import undo from "@icons/undo.svg"
 import x from "@icons/x.svg"
 
-export const icons = { archive, back, check, checkThin, die, funnel, gear, pencil, plus, trash, undo, x }
+export const icons = { archive, archiveOpen, back, check, checkThin, die, funnel, gear, pencil, plus, trash, undo, x }

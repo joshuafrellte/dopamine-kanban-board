@@ -16,29 +16,39 @@ function audio(): AudioContext | null {
   return audioCtx
 }
 
-function tone(freq: number, dur: number, when: number, type: OscillatorType, vol: number): void {
+function noiseClick(freq: number, q: number, dur: number, vol: number, when = 0): void {
   const ctx = audio()
   if (!ctx) return
-  const osc = ctx.createOscillator()
+  const length = Math.max(1, Math.floor(ctx.sampleRate * dur))
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate)
+  const data = buffer.getChannelData(0)
+  for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length)
+  const src = ctx.createBufferSource()
+  src.buffer = buffer
+  const filter = ctx.createBiquadFilter()
+  filter.type = "bandpass"
+  filter.frequency.setValueAtTime(freq, ctx.currentTime)
+  filter.Q.setValueAtTime(q, ctx.currentTime)
   const gain = ctx.createGain()
   const start = ctx.currentTime + when
-  osc.type = type
-  osc.frequency.setValueAtTime(freq, start)
   gain.gain.setValueAtTime(vol, start)
   gain.gain.exponentialRampToValueAtTime(0.001, start + dur)
-  osc.connect(gain).connect(ctx.destination)
-  osc.start(start)
-  osc.stop(start + dur)
+  src.connect(filter).connect(gain).connect(ctx.destination)
+  src.start(start)
+  src.stop(start + dur + 0.02)
 }
 
 export function playTick(): void {
-  tone(620, 0.05, 0, "square", 0.03)
+  noiseClick(2200, 1.2, 0.035, 0.22)
+}
+
+export function playMove(): void {
+  noiseClick(980, 0.9, 0.07, 0.28)
 }
 
 export function playDone(): void {
-  tone(523, 0.12, 0, "triangle", 0.05)
-  tone(659, 0.14, 0.08, "triangle", 0.05)
-  tone(784, 0.18, 0.16, "triangle", 0.04)
+  noiseClick(540, 0.7, 0.09, 0.32)
+  noiseClick(280, 0.6, 0.12, 0.2, 0.035)
 }
 
 export function burst(x: number, y: number, color: string): void {
