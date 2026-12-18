@@ -86,10 +86,10 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     root.style.setProperty("--stage-done", THEME_COLORS[state.theme.done].hex)
   }, [state.motion, state.title, state.theme])
 
-  const { title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound } = state
+  const { title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound, wheelBias } = state
   useEffect(() => {
     writeSaved(toSaved(state))
-  }, [state, title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound])
+  }, [state, title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound, wheelBias])
 
   useEffect(() => {
     let day = localISO(new Date())

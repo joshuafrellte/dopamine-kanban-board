@@ -44,6 +44,7 @@ export function createSample(motion: boolean, now = new Date()): BoardState {
     theme: { ...DEFAULT_THEME },
     motion,
     sound: false,
+    wheelBias: false,
     openId: null,
     pickedId: null,
     justMovedId: null,

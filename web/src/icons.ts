@@ -3,7 +3,7 @@ import archiveOpen from "@icons/archive-open.svg"
 import back from "@icons/back.svg"
 import check from "@icons/check.svg"
 import checkThin from "@icons/check-thin.svg"
-import die from "@icons/die.svg"
+import wheel from "@icons/wheel.svg"
 import funnel from "@icons/funnel.svg"
 import gear from "@icons/gear.svg"
 import pencil from "@icons/pencil.svg"
@@ -12,4 +12,4 @@ import trash from "@icons/trash.svg"
 import undo from "@icons/undo.svg"
 import x from "@icons/x.svg"
 
-export const icons = { archive, archiveOpen, back, check, checkThin, die, funnel, gear, pencil, plus, trash, undo, x }
+export const icons = { archive, archiveOpen, back, check, checkThin, funnel, gear, pencil, plus, trash, undo, wheel, x }

@@ -86,6 +86,7 @@ export interface BoardState {
   theme: BoardTheme
   motion: boolean
   sound: boolean
+  wheelBias: boolean
   openId: string | null
   pickedId: string | null
   justMovedId: string | null
@@ -106,6 +107,7 @@ export interface SavedBoard {
   theme: BoardTheme
   motion: boolean
   sound: boolean
+  wheelBias: boolean
   archived: Card[]
   schedules: RepeatSchedule[]
 }
@@ -118,6 +120,8 @@ export type Action =
   | { type: "restoreCard"; id: string }
   | { type: "spawnRepeats"; today: string }
   | { type: "pick" }
+  | { type: "landSpin"; id: string }
+  | { type: "setWheelBias"; bias: boolean }
   | { type: "add" }
   | { type: "renameBoard"; title: string }
   | { type: "setFilter"; filter: string | null }

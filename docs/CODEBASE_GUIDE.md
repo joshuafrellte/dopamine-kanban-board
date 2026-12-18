@@ -17,7 +17,7 @@ web/
   src/main.tsx
   src/App.tsx
   src/styles.css
-  src/audio.ts        placeholder beeps and the finish burst
+  src/audio.ts        clicks and the finish burst
   src/icons.ts        imports mockup/icons
   src/model/rules.ts  board rules, undo, import check
   src/model/rules.test.ts
@@ -33,8 +33,10 @@ mockup/
     undo.svg
     gear.svg          settings
     pencil.svg        rename
-    die.svg           pick for me
-    archive.svg       visual only
+    die.svg           prototype pick for me
+    wheel.svg         spin for me, used by the app
+    archive.svg       closed box
+    archive-open.svg  open lid, shown while a card is over the box
     trash.svg         delete a card
     back.svg          cancel a delete
     x.svg             close the open card
@@ -63,7 +65,7 @@ Each file is one SVG, `viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, pix
 
 ## Docs
 
-User steps: [USER_GUIDE.md](USER_GUIDE.md). Runtime structure: [ARCHITECTURE.md](ARCHITECTURE.md). What not to claim is built, and the open questions: [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md).
+User steps: [USER_GUIDE.md](USER_GUIDE.md). Runtime structure: [ARCHITECTURE.md](ARCHITECTURE.md). That architecture note lists which docs stay current and which are a snapshot of 18 December 2026. A snapshot, including [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md), is allowed to lag the app. Do not edit one only to catch the app up.
 
 ## Commands
 

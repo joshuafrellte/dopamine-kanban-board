@@ -1,14 +1,16 @@
 # Implementation log
 
-Dates below are 18 December 2026. The original plan was discussed in chat. It was never checked in as a spec file. This log records that plan, then what `mockup/index.html` actually contains.
+**Record:** Snapshot of 18 December 2026. This file is not kept in step with later changes. A difference from the current app is expected. Do not edit an old entry only to remove that difference. Behaviour that must stay current is listed in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) under “Which docs stay current”.
 
-**Planned** means agreed in that conversation and not built. **Implemented** means the current source does it. **Verified** means someone used it in a browser, not only read the code. This documentation pass re-read the source on 18 December 2026. It did not re-run drag, undo, or filter. Those were exercised in the browser during the mockup session the same day, and the source still matches that behaviour.
+Dates below are 18 December 2026. The original plan was discussed in chat. It was never checked in as a spec file. This log records that plan, then what `mockup/index.html` contained that day.
 
-The sections through “How to tell the three states apart” describe the prototype in `mockup/index.html`. The app in `web/` is a later pass the same day. It is summarised under [The app](#the-app). Questions that are still open, and must not be invented while coding, are under [Open design](#open-design-do-not-invent).
+**Planned** means agreed in that conversation and not built then. **Implemented** means the source did it then. **Verified** means someone used it in a browser then, not only read the code. This documentation pass re-read the source on 18 December 2026. It did not re-run drag, undo, or filter. Those were exercised in the browser during the mockup session the same day, and the source still matched that behaviour then.
+
+The sections through “How to tell the three states apart” describe the prototype in `mockup/index.html` as it stood that day. The app in `web/` is a later pass the same day. It is summarised under [The app](#the-app) as it stood then, not as a living inventory. Questions that were still open, and must not be invented while coding unless a kept-current doc has since decided them, are under [Open design](#open-design-do-not-invent).
 
 ## Why it looks like this
 
-The product owner asked for an ADHD-friendly kanban: playful, colourful, and 8-bit, with tactile sound still to come, so that checking a step and moving a card through To do, Doing, and Done feels satisfying. The board stays a kanban. There is no score, rank, streak, or collectible.
+The product owner asked for an ADHD-friendly kanban: playful, colourful, and 8-bit, with tactile sound still to come, so that checking a step and moving a card through To do, Doing, and Done feels satisfying. The board stays a kanban. There is no score, rank, streak, or collectible. The same owner later named [Krillion](https://krillion.io/) and [Geographido](https://geographido.com/) as the visual references for that playfulness: 8-bit, CRT, hand-drawn, animated, and tactile. See [docs/adr/0009-visual-references.md](docs/adr/0009-visual-references.md). The page does not draw a CRT overlay.
 
 That request is a design intent, not a clinical result. The same record covers the other ADHD-oriented choices already in the page: Doing stays expanded while the other columns stay short, Pick for me suggests one card, due dates are written on the card without a red alarm, motion and sound can be turned down, and undo reverses a move. Each one is tied to a free source where a source exists. The typeface split has no ADHD-specific source and is marked that way. See [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). The mockup’s current beeps are a placeholder for the tactile sounds, not that design.
 
@@ -83,8 +85,14 @@ Built in `web/` on 18 December 2026, after the prototype. Firebase and Google si
 | Pointer drag for mouse and touch, columns stacking under 980px | Implemented. A synthesized pointer drag moved a card. At 390px wide the three columns stacked. A finger was not used. |
 | Vitest for movement, pick order, undo, and import refusal | Implemented (`npm test`). |
 | Due-date format in Settings: Fri, Dec 18 or mm/dd/yyyy | Implemented. Saved with the board. Older saves with no `dateFormat` stay on Fri, Dec 18. Checked in the browser: the toggle, a collapsed due line, the open-card button, a reload, and undo leaving the format in place. |
+| Settings as a window, with page and column colours | Implemented. The gear opens a dialog. Filter stays a menu. Background, To do, Doing, and Done are colour squares, the same control as card colour. Saved on `theme`. Older saves with no `theme` keep cream, yellow, lilac, and mint. Undo does not restore colours. Checked in the browser: the dialog, the swatch grids, page and column colours, Escape, the dimmed page, a reload, and a 390px-wide window. |
 | Done cards fade and show a centered check instead of “✓ Cleared” | Implemented. `check.svg` keeps the supplied thick mark. Done cards use `check-thin.svg`, the same shape with a thinner stroke. |
-| Archive behaviour, a Weekly scheduler, a category editor, opening links, tactile sounds, accounts | Not built. See the next section. |
+| Category on the open card | Implemented. The field changes that card only. A new card still starts as Personal. An empty name becomes Personal. The filter lists each distinct category still on a card, and clears itself when that name is no longer used. Checked in the browser: the field, the card tab, and a filter that listed the new name once and showed only that card. |
+| Archive: drag a card onto the toolbar box, open lid while hovering, click to list and put back | Implemented in the app. The prototype button is still unwired. See [docs/adr/0008-archive-repeat-sound.md](docs/adr/0008-archive-repeat-sound.md). |
+| Repeat: one next copy on the due date, no stack of missed days | Implemented in the app. The prototype still only stores the label. |
+| Tactile clicks: tick, Doing click, Done knock, off until Sound is on | Implemented in the app. The prototype still uses the placeholder beep and chime. |
+| Spin for me: a wheel of visible To do tasks, Even by default, Urgent in Settings, confirm moves the card to the top of To do | Implemented in the app. Checked in the browser: the wheel waits until SPIN, a landed card moves to the top of To do and hops, Escape leaves the order alone, Even slices are equal, Urgent slices follow the weights, and motion off skips the spin. The prototype still uses the die. See [docs/adr/0003-column-movement-rules.md](docs/adr/0003-column-movement-rules.md). |
+| Opening links, accounts | Not built. |
 
 The prototype file was not given these features. It still resets on refresh.
 
@@ -92,11 +100,9 @@ The prototype file was not given these features. It still resets on refresh.
 
 These were left undesigned on purpose. The controls that exist today stay as they are until someone decides the open point. Do not fill them in as a side effect of other work.
 
-- **Archive.** The Done column shows a box button and it does nothing. Still open: whether a card leaves Done, where it goes, and whether it can come back.
-- **Repeat.** The open card can store daily, weekly, every n days, or nothing. Nothing is scheduled. Still open: when the next card appears, and whether its steps reset.
-- **Categories.** A new card is Personal. The filter lists the category strings already on cards. Still open: typing a category on one card, versus a list that renames every card using that name.
+- **Archive, repeat, and sound.** Decided for the app in [docs/adr/0008-archive-repeat-sound.md](docs/adr/0008-archive-repeat-sound.md). Drag a card onto the toolbar box to file it, and put it back from the list. A repeating card stays in Done and one unchecked copy appears in To do on the next due date. Sound is a tick, a Doing click, and a Done knock. The prototype still has the unwired box, the unscheduled label, and the placeholder beeps.
+- **Categories.** Decided: the open card edits that card’s category. Other cards that share the old name stay as they are. The filter lists each distinct name still on a card.
 - **Notes and links.** The field is plain text. A pasted link is not opened. Still open: how a link should open.
-- **Tactile sound.** Checking a step plays a short beep and Done plays a short chime, only after Sound is turned on. Still open: which other actions make a noise, and whether those are samples or tones. The reason sound is wanted at all is [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). These beeps are not that design.
 
 Scores, streaks, ranks, collectibles, a setup wizard, and a native or PWA install stay out of the product unless someone asks again.
 

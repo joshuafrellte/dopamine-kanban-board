@@ -278,6 +278,25 @@ function SettingsModal() {
           mm/dd/yyyy
         </button>
       </div>
+      <p className="pop-label">Wheel</p>
+      <div className="pair">
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={!state.wheelBias}
+          onClick={() => act({ type: "setWheelBias", bias: false })}
+        >
+          Even
+        </button>
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={state.wheelBias}
+          onClick={() => act({ type: "setWheelBias", bias: true })}
+        >
+          Urgent
+        </button>
+      </div>
       <p className="pop-label">Motion</p>
       <button
         type="button"

@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
+- **Record:** This decision is about the prototype. It is not a picture of the app in `web/`, and it is not rewritten when that app changes.
 
 ## Context
 

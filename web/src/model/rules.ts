@@ -204,6 +204,21 @@ export function visible(state: Pick<BoardState, "cards" | "filter">, column: Col
   return state.cards.filter((card) => card.column === column && (!state.filter || card.category === state.filter))
 }
 
+export function wheelWeight(card: Card, today: string, bias: boolean): number {
+  if (!bias) return 1
+  const priority = card.priority === "high" ? 3 : card.priority === "medium" ? 2 : card.priority === "low" ? 1 : 0
+  let due = 0
+  if (card.due) {
+    const from = Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, Number(today.slice(8, 10)))
+    const to = Date.UTC(Number(card.due.slice(0, 4)), Number(card.due.slice(5, 7)) - 1, Number(card.due.slice(8, 10)))
+    const days = Math.round((to - from) / 86400000)
+    if (days <= 0) due = 3
+    else if (days <= 7) due = 2
+    else due = 1
+  }
+  return 1 + priority + due
+}
+
 export function categories(cards: Card[]): string[] {
   const seen: string[] = []
   for (const card of cards) {
@@ -286,12 +301,6 @@ function nextStepTitle(subs: Subtask[]): string {
   return "New step " + n
 }
 
-function pickScore(card: Card): number {
-  const dueN = card.due ? Number(card.due.replace(/-/g, "")) : 99999999
-  const priority = card.priority === "high" ? 0 : card.priority === "medium" ? 1 : card.priority === "low" ? 2 : 5
-  return dueN * 10 + priority
-}
-
 function sameRepeat(a: Repeat | null, b: Repeat | null): boolean {
   if (a === b) return true
   if (!a || !b || a.kind !== b.kind) return false
@@ -345,6 +354,7 @@ export function toSaved(state: BoardState): SavedBoard {
     theme: { ...state.theme },
     motion: state.motion,
     sound: state.sound,
+    wheelBias: state.wheelBias,
     archived: structuredClone(state.archived),
     schedules: structuredClone(state.schedules),
   }
@@ -360,6 +370,7 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     theme: { ...saved.theme },
     motion: saved.motion,
     sound: saved.sound,
+    wheelBias: saved.wheelBias,
     archived: structuredClone(saved.archived),
     schedules: structuredClone(saved.schedules),
     panel: null,
@@ -442,6 +453,8 @@ export function parseSaved(data: unknown): SavedBoard | null {
   if (!archived) return null
   const schedules = parseSchedules(raw.schedules)
   if (!schedules) return null
+  const wheelBias = parseWheelBias(raw.wheelBias)
+  if (wheelBias === null) return null
   return {
     version: 1,
     title: raw.title,
@@ -452,6 +465,7 @@ export function parseSaved(data: unknown): SavedBoard | null {
     theme,
     motion: raw.motion,
     sound: raw.sound,
+    wheelBias,
     archived,
     schedules,
   }
@@ -650,14 +664,38 @@ function moveCard(
 }
 
 function pickOne(state: BoardState): ApplyResult {
-  const pool = [...visible(state, "todo")]
-  if (!pool.length) return { state, say: "To do is clear." }
-  pool.sort((a, b) => pickScore(a) - pickScore(b))
-  const chosen = pool[0]
-  return {
-    state: { ...state, pickedId: chosen.id, pickToken: state.pickToken + 1 },
-    say: "Picked " + chosen.title + ".",
-  }
+  if (!visible(state, "todo").length) return { state, say: "To do is clear." }
+  return { state }
+}
+
+function landSpin(state: BoardState, id: string): ApplyResult {
+  const pool = visible(state, "todo")
+  const chosen = pool.find((card) => card.id === id)
+  if (!chosen) return { state }
+  const title = chosen.title || "New task"
+  const say = "Landed on " + title + "."
+  const mark = (base: BoardState, cards: Card[]): BoardState => ({
+    ...base,
+    cards,
+    pickedId: id,
+    pickToken: base.pickToken + 1,
+    justMovedId: id,
+    settleToken: base.settleToken + 1,
+  })
+  if (pool[0]?.id === id) return { state: mark(state, state.cards), say }
+  const next = withHistory(state)
+  const item = next.cards.find((card) => card.id === id)
+  if (!item) return { state }
+  const rest = next.cards.filter((card) => card.id !== id)
+  const at = rest.findIndex((card) => card.id === pool[0].id)
+  const cards = at < 0 ? [item, ...rest] : [...rest.slice(0, at), item, ...rest.slice(at)]
+  return { state: mark(next, cards), say }
+}
+
+function parseWheelBias(value: unknown): boolean | null {
+  if (value === undefined) return false
+  if (typeof value === "boolean") return value
+  return null
 }
 
 function archiveCard(state: BoardState, id: string): ApplyResult {
@@ -799,6 +837,10 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       return spawnRepeats(state, action.today)
     case "pick":
       return pickOne(state)
+    case "landSpin":
+      return landSpin(state, action.id)
+    case "setWheelBias":
+      return action.bias === state.wheelBias ? { state } : { state: { ...state, wheelBias: action.bias } }
     case "add": {
       const title = nextTaskTitle(state.cards)
       const item = {
@@ -992,6 +1034,7 @@ export function emptyBoard(motion: boolean): BoardState {
     theme: { ...DEFAULT_THEME },
     motion,
     sound: false,
+    wheelBias: false,
     openId: null,
     pickedId: null,
     justMovedId: null,

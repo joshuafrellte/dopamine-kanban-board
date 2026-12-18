@@ -5,7 +5,7 @@
 
 ## Context
 
-The look is playful and colourful, with an 8-bit touch: chunky pixels, thick ink outlines, a short board name in a banded orange–pink–purple fill. That look is a design choice for a board meant to feel rewarding to use, including for people with ADHD. What the research does and does not say about colour is [ADR 0006](0006-adhd-reward.md). Early icon libraries looked too fine. A CSS text stroke on Press Start 2P ate the letter fill.
+The look is playful and colourful, with an 8-bit touch: chunky pixels, thick ink outlines, a short board name in a banded orange–pink–purple fill. The product owner points that feel at [Krillion](https://krillion.io/) and [Geographido](https://geographido.com/): playful, 8-bit, CRT, hand-drawn, animated, and tactile ([ADR 0009](0009-visual-references.md)). That look is a design choice for a board meant to feel rewarding to use, including for people with ADHD. What the research does and does not say about colour is [ADR 0006](0006-adhd-reward.md). Early icon libraries looked too fine. A CSS text stroke on Press Start 2P ate the letter fill.
 
 ## Decision
 

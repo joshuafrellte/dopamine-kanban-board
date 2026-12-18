@@ -1,9 +1,10 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from "react"
+import { useState, useRef, type MouseEvent, type PointerEvent } from "react"
 import { icons } from "../icons.ts"
-import { visible } from "../model/rules.ts"
-import type { ColumnId } from "../model/types.ts"
+import { localISO, visible } from "../model/rules.ts"
+import type { Card, ColumnId } from "../model/types.ts"
 import { useBoard } from "../state/context.ts"
 import { CardView } from "./Card.tsx"
+import { Wheel } from "./Wheel.tsx"
 
 const COLS: { id: ColumnId; name: string; tint: string }[] = [
   { id: "todo", name: "To do", tint: "" },
@@ -28,6 +29,7 @@ interface Drag {
 
 export function Board() {
   const { state, act, finishFrom } = useBoard()
+  const [wheel, setWheel] = useState<{ cards: Card[]; today: string } | null>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const overRef = useRef<ColumnId | null>(null)
@@ -158,8 +160,10 @@ export function Board() {
   function onClick(event: MouseEvent<HTMLDivElement>) {
     const target = event.target
     if (!(target instanceof Element)) return
-    if (target.closest("#pick")) {
-      act({ type: "pick" })
+    if (target.closest("#spin")) {
+      const cards = visible(state, "todo")
+      if (!cards.length) act({ type: "pick" })
+      else setWheel({ cards, today: localISO(new Date()) })
       return
     }
     if (suppress.current) {
@@ -208,8 +212,8 @@ export function Board() {
               <div className="col-head">
                 <h2>{col.name}</h2>
                 {col.id === "todo" && (
-                  <button type="button" className="icon die" id="pick" data-tip="Pick for me" aria-label="Pick for me">
-                    <img src={icons.die} alt="" />
+                  <button type="button" className="icon" id="spin" data-tip="Spin for me" aria-label="Spin for me">
+                    <img src={icons.wheel} alt="" />
                   </button>
                 )}
               </div>
@@ -220,7 +224,7 @@ export function Board() {
                   <p className="empty">{state.filter ? "Nothing in this filter." : "Drop a card here."}</p>
                 )}
                 {col.id === "todo" && (
-                  <button type="button" className="add-btn" aria-label="Add a task" onClick={() => act({ type: "add" })}>
+                  <button type="button" className="add-btn" data-tip="Add a task" aria-label="Add a task" onClick={() => act({ type: "add" })}>
                     <span className="plus" aria-hidden="true" />
                   </button>
                 )}
@@ -231,6 +235,20 @@ export function Board() {
       </div>
       {slot && (
         <div id="dropLine" style={{ display: "block", left: slot.left, width: slot.width, top: slot.y }} />
+      )}
+      {wheel && (
+        <Wheel
+          cards={wheel.cards}
+          today={wheel.today}
+          bias={state.wheelBias}
+          motion={state.motion}
+          sound={state.sound}
+          onClose={() => setWheel(null)}
+          onConfirm={(id) => {
+            act({ type: "landSpin", id })
+            setWheel(null)
+          }}
+        />
       )}
     </>
   )

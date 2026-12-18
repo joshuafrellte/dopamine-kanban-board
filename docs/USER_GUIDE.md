@@ -1,6 +1,6 @@
 # Using the board
 
-This is a colourful kanban. It is meant to be usable by people with ADHD, and by anyone else who wants a task to feel finished when it moves forward. The bright columns, chunky pixels, and the hop when a card lands are there so that moment is obvious. They are a design choice, not a medical treatment. The notes behind that choice, with links, are in the [design record](adr/0006-adhd-reward.md). Fuller click sounds are still to come. Turn **Sound** on in settings if you want the temporary beeps.
+This is a colourful kanban. It is meant to be usable by people with ADHD, and by anyone else who wants a task to feel finished when it moves forward. The bright columns, chunky pixels, and the hop when a card lands are there so that moment is obvious. They are a design choice, not a medical treatment. The notes behind that choice, with links, are in the [design record](adr/0006-adhd-reward.md). The playful 8-bit, hand-drawn, animated feel, including its CRT flavour, follows Krillion and Geographido; that note is in the [visual references](adr/0009-visual-references.md). Turn **Sound** on in settings if you want the clicks.
 
 The app remembers the board in this browser. Closing the tab does not wipe it. There is no account. Another computer, or a cleared site storage, starts from the sample again unless you import a file you exported.
 
@@ -11,9 +11,9 @@ From the `web` folder, run `npm install` once, then `npm run dev`, and open the 
 ## What’s on the page
 
 - The coloured title is the board name. The pencil beside it renames it.
-- Along the top: filter (funnel), undo (curved arrow), settings (gear).
+- Along the top, from the left of that group: archive (the box), filter (funnel), undo (curved arrow), settings (gear).
 - Three columns: **To do** (yellow), **Doing** (lavender), **Done** (mint).
-- **Pick for me** (the die) sits on To do. **Archive** (the box) sits on Done. The box does not do anything yet.
+- **Spin for me** (the colour wheel) sits on To do.
 - Hover a picture-button to see its name.
 
 On a narrow window the columns sit one under another. A card can be dragged with a mouse or a finger.
@@ -30,7 +30,7 @@ The first visit starts from a sample board. After that, what you see is what thi
 
 ### Add a task
 
-At the bottom of **To do** is a green plus button, as wide as the cards. Press it. A “New task” card appears at the bottom of To do, above that button, in the Personal category. If that name is taken, the next one is “New task 2”, and so on. Open it to rename it (up to 80 characters). If you clear the title and leave the field, it becomes “New task” again.
+At the bottom of **To do** is a green plus button, as wide as the cards. Press it. A “New task” card appears at the bottom of To do, above that button, in the Personal category. If that name is taken, the next one is “New task 2”, and so on. Open it to rename it (up to 80 characters) and to change its category. If you clear the title and leave the field, it becomes “New task” again.
 
 ### Steps
 
@@ -48,18 +48,25 @@ On the open card, press the red button with the trash bin. A task you just added
 
 ### Drag
 
-Grab a card by its body, not by a checkbox or button. A black line shows where it will land: above a card, between cards, or at the bottom. Drop it. Dropping it on its current slot changes nothing. The same gesture works with a finger.
+Grab a card by its body, not by a checkbox or button. A black line shows where it will land: above a card, between cards, or at the bottom. Drop it. Dropping it on its current slot changes nothing. The same gesture works with a finger. Dropping a card on the archive box files it. The box lid opens while the card is over that button.
 
-### Pick for me
+### Spin for me
 
-Press the die. One To do card hops. The board prefers a sooner due date, then High over Medium over Low over no priority. The card stays where it is. If To do has nothing in the current filter, the page says To do is clear (that message is for screen readers).
+Press the colour wheel on To do. A wheel opens over a darkened board, with one slice for every task you can see in To do. Slice colours are a new mix each time the wheel opens. Press **SPIN**. It starts fast and slows down, and each slice that passes the red pointer clicks if Sound is on. Space during the spin skips to the result. When it stops, the landed task is named, pixel confetti falls, and a short 8-bit celebration plays if Sound is on. **Let's go** puts that card at the top of To do and closes the wheel. The card stays in To do. Escape, or the dark area, before **Let's go** leaves the list as it was. If To do has nothing in the current filter, the wheel does not open and the page says To do is clear (that message is for screen readers).
+
+**Even**, the starting choice in Settings, makes every slice the same size. **Urgent** makes a sooner due date and a higher priority a bigger slice. High and due today is the widest. A task with no priority and no date stays the narrowest, and it can still win.
+
+### Archive
+
+The box is the leftmost button in the top toolbar. Drag a card onto it to file that card. It leaves the board. Press the box, with no drag, to open the list. **Put back** returns that card to the end of the column it left. An empty box says so. Undo also puts back a card you filed during this visit. After a refresh, the list is still there and the undo stack is not.
 
 ### Open card
 
+- **Category** — the name on the card’s tab. A new task starts as Personal. Type another name (up to 40 characters) and leave the field, or press Enter. That changes this card only. An empty name becomes Personal again. The label at the top of the open card updates as you type.
 - **Tiny first step** — a short note to yourself.
 - **Priority** — press to cycle High, Medium, Low, and none.
 - **Due date** — press the button. A calendar opens. Press a day to set it, or **Clear date** to remove it.
-- **Repeat** — press the button and choose **None**, **Daily**, **Weekly**, or **Every** plus a number of days. The app stores that choice and does not create the next occurrence.
+- **Repeat** — press the button and choose **None**, **Daily**, **Weekly**, or **Every** plus a number of days. When you move that card to Done, it stays there with its steps checked. The next copy appears at the bottom of To do on the next due date, with the steps unchecked. The date is counted from the due date, or from the day you finished if you did not set one. A late finish skips ahead to a future date, so you do not get a second card the same day. If you open the app after missing several intervals, one card is waiting, not one for each missed day. There is no count of misses. Clearing the repeat, deleting the card, or archiving it while it is still in To do or Doing stops the next copies. Archiving the finished card does not.
 - **Card colour** — the button is a square of the card’s colour. Press it and choose another square from the grid.
 - **Notes and links** — plain text. Pasted links stay text; they are not opened as links.
 
@@ -67,11 +74,11 @@ Collapsed cards show a yellow due badge for today (“Due today”), tomorrow (�
 
 ## Filter
 
-Press the funnel and choose a category, or **All**. Categories are the tabs already on cards. A chip under the toolbar shows the active filter; press the chip to clear it. Columns with no match say “Nothing in this filter.” New cards are always Personal. There is no screen for renaming a category everywhere.
+Press the funnel and choose a category, or **All**. The list is every distinct category written on a card, in the order those names first appear. A chip under the toolbar shows the active filter; press the chip to clear it. Columns with no match say “Nothing in this filter.” Changing one card’s category does not rename the others. If the active filter names a category that no card uses anymore, the filter clears.
 
 ## Undo
 
-Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, filter, and progress style. Motion, sound, and date format stay as they are. The button looks faded when there is nothing to undo. About forty changes are kept. They last for this visit only. Refresh keeps the board and clears the undo stack.
+Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a field. Undo puts back the board name, cards, the archive list, repeating schedules, filter, and progress style. Motion, sound, date format, and colours stay as they are. The button looks faded when there is nothing to undo. About forty changes are kept. They last for this visit only. Refresh keeps the board and clears the undo stack.
 
 ## Rename the board
 
@@ -79,13 +86,15 @@ Press the pencil, type up to 18 characters, and press Enter or click away. Escap
 
 ## Settings
 
-Press the gear.
+Press the gear. Settings opens in a window on top of the board. Press ×, press Escape, or click the dimmed page to close it. If a colour grid is open, Escape closes that grid first. The filter stays a small menu.
 
+- **Colours** — **Background** paints the page. **To do**, **Doing**, and **Done** paint those columns. Each control is a square of the current colour, the same kind of square as **Card colour** on an open task. Press it and choose another square. The squares do not spell out colour names. The starting colours are cream for the page, yellow for To do, lilac for Doing, and mint for Done. A save from before this choice keeps those colours.
 - **Progress** — **Blocks** draws one segment per step. **Percent** draws one bar. Press the active choice again to let each card decide. Cards with more than ten steps always use a percent bar when you have not forced a style.
 - **Date format** — **Fri, Dec 18** is the starting choice: a short weekday, then the month and day. **mm/dd/yyyy** writes the same dates as numbers, such as 12/18/2026. The choice covers the due line on a card and the due button on the open card.
-- **Motion** — turns hover, settle, and the pixel burst on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved.
-- **Sound** — off until you turn it on. A short tick plays when you check a step. A short three-note chime plays when you move a card to Done. Unchecking is silent.
-- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion, sound, and date format from the file stay even if you undo the cards. A file saved before this choice existed opens with **Fri, Dec 18**.
+- **Wheel** — **Even** gives every visible To do task the same slice. **Urgent** gives sooner due dates and higher priorities a larger slice. The choice is saved. Undo does not change it. A save from before this choice stays on Even.
+- **Motion** — turns hover, settle, the pixel burst, and the wheel spin on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved. With motion off, **SPIN** names the task straight away, with no spin and no confetti.
+- **Sound** — off until you turn it on. A short click plays when you check a step. A slightly fuller click plays when a card enters Doing. A short knock plays when a card reaches Done, whether you press **Move to Done** or drop it there. The first check that moves a card plays only the Doing click. The wheel adds a peg click each time a slice passes, and a short 8-bit celebration when it stops. Unchecking, reordering inside a column, and dropping a card back in To do are silent.
+- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion, sound, the wheel choice, date format, and colours from the file stay even if you undo the cards. A file saved before the date choice existed opens with **Fri, Dec 18**. A file saved before the colour choice existed opens with the starting colours. A file saved before the wheel choice existed opens on **Even**.
 
 ## Troubleshooting
 
@@ -94,7 +103,7 @@ Press the gear.
 | The sample board is back | This browser had no save, or site data was cleared. Import a file if you exported one. |
 | Undo does nothing while typing | Ctrl+Z edits the text. Click outside the field, then undo. |
 | Undo does nothing after a refresh | The undo stack is not saved. The board itself is. |
-| Archive does nothing | The button is only visual. |
+| The archive list is empty | Nothing has been dragged onto the box in this browser, or each card was put back. |
 | A To do card did not move when you checked a step | It moves only the first time a step becomes the card’s only completed step. If one step was already done, check marks stay and the card stays put. Drag it, or move it with **Move to Done** once every step is checked. |
 | The title or headings look plain | The pixel fonts did not load. Check the network, then reload. |
 | Columns are in one stack | The window is under 980 pixels wide. Widen it for three columns. |
@@ -106,6 +115,6 @@ Press the gear.
 
 **Can I sign in?** No.
 
-**Can I get finished cards back from the archive box?** No. Done cards stay in the Done column. The box has no action.
+**Can I get a card back from the archive box?** Yes. Press the box and choose **Put back**. The card returns to the column it left.
 
-**Why is there no score or streak?** The card itself moves. That change is the reward, in the moment, instead of a point total. Colour and sound are part of making that moment noticeable. The research that choice leans on, and the limits of it, are in the [design record](adr/0006-adhd-reward.md). The richer click-and-move sounds are not in this app yet.
+**Why is there no score or streak?** The card itself moves. That change is the reward, in the moment, instead of a point total. Colour and sound are part of making that moment noticeable. The research that choice leans on, and the limits of it, are in the [design record](adr/0006-adhd-reward.md).

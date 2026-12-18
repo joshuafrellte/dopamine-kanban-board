@@ -1,6 +1,6 @@
 # ADHD Kanban Board
 
-A kanban for people who want progress to feel immediate, including people with ADHD. The colourful 8-bit look, the moment a card changes column, and planned tactile sounds are design choices for that feeling. They are not a treatment, and the research behind them is linked in [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md).
+A kanban for people who want progress to feel immediate, including people with ADHD. The colourful 8-bit look, the moment a card changes column, and the optional clicks are design choices for that feeling. They are not a treatment, and the research behind them is linked in [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). The playfulness, 8-bit pixels, CRT flavour, hand-drawn art, animation, and tactile clicks take their cue from [Krillion](https://krillion.io/) and [Geographido](https://geographido.com/), recorded in [docs/adr/0009-visual-references.md](docs/adr/0009-visual-references.md).
 
 The board people use is the app in `web/`. It runs in the browser, saves on this computer, and has no account. `mockup/index.html` is the earlier clickable prototype. That page still forgets everything on refresh.
 
@@ -9,19 +9,21 @@ The board people use is the app in `web/`. It runs in the browser, saves on this
 What the app does:
 
 - Three columns: **To do**, **Doing**, and **Done**.
-- Add a task to the bottom of To do. Open a card to edit its title, steps, tiny first step, priority, due date, a weekly/off repeat label, colour, and notes. Delete a card from the open card. A task that is still as it was when you added it deletes immediately. Any other task asks first.
+- Add a task to the bottom of To do. Open a card to edit its title, category, steps, tiny first step, priority, due date, repeat, colour, and notes. A new task starts as Personal. Delete a card from the open card. A task that is still as it was when you added it deletes immediately. Any other task asks first.
+- Drag a card onto the archive box in the toolbar to file it. The lid opens while the card is over the box. Click the box to see what is filed, and put a card back in the column it left.
 - Check steps on Doing cards and in the open card. The first completed step on a To do card moves that card to Doing. Finishing every step shows **Move to Done**; nothing moves to Done by itself.
-- Drag a card up, down, or into another column, with a mouse or a finger. A thin line marks the drop slot.
-- Filter by a category that already exists on a card. The active filter is a chip.
-- **Pick for me** highlights one To do card (sooner due date, then higher priority). It does not move the card.
+- Drag a card up, down, or into another column, with a mouse or a finger. A thin line marks the drop slot. Dropping it on the archive box files it instead.
+- Set a card to repeat daily, weekly, or every few days. The finished card stays in Done. One next copy appears in To do on the due date, with its steps unchecked. Missed intervals do not pile up.
+- Filter by a category written on a card. The list shows each distinct category once. The active filter is a chip.
+- **Spin for me** opens a wheel of the visible To do tasks. Slice colours are a new mix each time it opens. Even slices are the default. Urgent, in Settings, gives sooner and higher-priority tasks a larger slice. **Let's go** moves the landed card to the top of To do. Closing before that leaves the order alone.
 - Undo the last board change with the undo button or Ctrl+Z / Cmd+Z (up to 40 steps). Typing in a field keeps normal text undo.
 - Rename the board (up to 18 characters).
-- Settings for progress style (blocks or percent), due-date format (weekday or mm/dd/yyyy), motion, and sound. Sound is off until turned on.
+- Settings opens in a window for progress style (blocks or percent), due-date format (weekday or mm/dd/yyyy), page and column colours, motion, and sound. Sound is off until turned on. Colour choices are squares, the same way a card’s colour is chosen.
 - The board is written to this browser on each change. Export downloads that save. Import replaces the board with a file of the same shape.
 
-What you hear today, if sound is on, is a short beep when a step is checked and a short chime when a card reaches Done. The fuller tactile sound design is planned, not in this app yet.
+What you hear, if sound is on, is a short click when a step is checked, a fuller click when a card enters Doing, a short knock when a card reaches Done, a peg click as the wheel turns, and a short 8-bit celebration when the wheel stops.
 
-A full click-path is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md). Why the board looks like this is in [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). Work that is still only planned (tactile sound, archive, real repeat, accounts) is listed in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
+A full click-path is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md). Why the board looks like this is in [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). Archive, repeat, and the clicks are recorded in [docs/adr/0008-archive-repeat-sound.md](docs/adr/0008-archive-repeat-sound.md). Work that is still only planned (opening links, accounts) is listed in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 
 ## Technology stack
 

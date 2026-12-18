@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_THEME } from "./palette.ts"
-import { apply, categories, dueInfo, emptyBoard, parseSaved, repeatLabel, styleOf, toSaved } from "./rules.ts"
+import { apply, categories, dueInfo, emptyBoard, parseSaved, repeatLabel, styleOf, toSaved, wheelWeight } from "./rules.ts"
 import type { Card } from "./types.ts"
 
 function step(id: string, done = false): Card["subtasks"][number] {
@@ -143,22 +143,72 @@ describe("column movement", () => {
   })
 })
 
-describe("pick for me", () => {
-  it("prefers a sooner due date, then a higher priority, and does not reorder", () => {
+describe("spin for me", () => {
+  const today = "2026-12-18"
+
+  it("weighs every task the same until urgent mode", () => {
+    const plain = task({ id: "a", column: "todo", title: "A" })
+    const urgent = task({ id: "b", column: "todo", title: "B", priority: "high", due: "2026-12-18" })
+    expect(wheelWeight(plain, today, false)).toBe(1)
+    expect(wheelWeight(urgent, today, false)).toBe(1)
+    expect(wheelWeight(plain, today, true)).toBe(1)
+    expect(wheelWeight(urgent, today, true)).toBe(7)
+    expect(wheelWeight(task({ id: "c", column: "todo", title: "C", priority: "medium", due: "2026-12-25" }), today, true)).toBe(5)
+    expect(wheelWeight(task({ id: "d", column: "todo", title: "D", priority: "low", due: "2026-12-26" }), today, true)).toBe(3)
+    expect(wheelWeight(task({ id: "e", column: "todo", title: "E", priority: "high", due: "2026-12-17" }), today, true)).toBe(7)
+    expect(wheelWeight(task({ id: "f", column: "todo", title: "F", due: "2027-01-02" }), today, true)).toBe(2)
+  })
+
+  it("moves the landed card to the front of visible To do and can be undone", () => {
+    let state = board([
+      task({ id: "later", column: "todo", title: "Later", category: "Work" }),
+      task({ id: "soon", column: "todo", title: "Soon", category: "Work" }),
+      task({ id: "home", column: "todo", title: "Home", category: "Personal" }),
+      task({ id: "doing", column: "doing", title: "Doing" }),
+    ])
+    state = apply(state, { type: "setFilter", filter: "Work" }).state
+    state = apply(state, { type: "setWheelBias", bias: true }).state
+    const landed = apply(state, { type: "landSpin", id: "soon" })
+    expect(landed.state.cards.map((card) => card.id)).toEqual(["soon", "later", "home", "doing"])
+    expect(landed.state.pickedId).toBe("soon")
+    expect(landed.say).toBe("Landed on Soon.")
+    expect(landed.state.cards.find((card) => card.id === "doing")?.column).toBe("doing")
+    const back = apply(landed.state, { type: "undo" })
+    expect(back.state.cards.map((card) => card.id)).toEqual(["later", "soon", "home", "doing"])
+    expect(back.state.wheelBias).toBe(true)
+    expect(back.state.filter).toBe("Work")
+  })
+
+  it("leaves a card that is already first, and ignores a card that is not on the wheel", () => {
     const start = board([
-      task({ id: "later", column: "todo", title: "Later", due: "2026-12-20", priority: "high" }),
-      task({ id: "soon", column: "todo", title: "Soon", due: "2026-12-18", priority: "low" }),
-      task({ id: "none", column: "todo", title: "None", priority: "high" }),
+      task({ id: "a", column: "todo", title: "First" }),
+      task({ id: "b", column: "todo", title: "Second" }),
+      task({ id: "c", column: "doing", title: "Busy" }),
     ])
-    const picked = apply(start, { type: "pick" })
-    expect(picked.state.pickedId).toBe("soon")
-    expect(picked.state.cards.map((card) => card.id)).toEqual(["later", "soon", "none"])
-    const tied = board([
-      task({ id: "low", column: "todo", title: "Low", due: "2026-12-18", priority: "low" }),
-      task({ id: "high", column: "todo", title: "High", due: "2026-12-18", priority: "high" }),
-    ])
-    expect(apply(tied, { type: "pick" }).state.pickedId).toBe("high")
+    const same = apply(start, { type: "landSpin", id: "a" })
+    expect(same.state.history).toHaveLength(0)
+    expect(same.state.cards.map((card) => card.id)).toEqual(["a", "b", "c"])
+    expect(same.state.pickedId).toBe("a")
+    expect(apply(start, { type: "landSpin", id: "c" }).state.cards.map((card) => card.id)).toEqual(["a", "b", "c"])
+    expect(apply(start, { type: "landSpin", id: "missing" }).state).toBe(start)
+  })
+
+  it("says To do is clear only when that list is empty", () => {
     expect(apply(board([]), { type: "pick" }).say).toBe("To do is clear.")
+    const filled = board([task({ id: "a", column: "todo", title: "Write" })])
+    const picked = apply(filled, { type: "pick" })
+    expect(picked.state.pickedId).toBeNull()
+    expect(picked.say).toBeUndefined()
+    expect(picked.state.cards.map((card) => card.id)).toEqual(["a"])
+  })
+
+  it("reads an older save with no wheel setting as even, and refuses a bad one", () => {
+    const saved = toSaved(emptyBoard(true))
+    const old = { ...saved } as { wheelBias?: boolean }
+    delete old.wheelBias
+    expect(parseSaved(old)?.wheelBias).toBe(false)
+    expect(parseSaved({ ...saved, wheelBias: "urgent" })).toBeNull()
+    expect(toSaved(apply(emptyBoard(true), { type: "setWheelBias", bias: true }).state).wheelBias).toBe(true)
   })
 })
 

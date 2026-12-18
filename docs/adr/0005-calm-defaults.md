@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-12-18
+- **Record:** Snapshot of the mockup’s switches. Not kept in step with the app. A difference from `web/` is expected. The app’s clicks are [ADR 0008](0008-archive-repeat-sound.md).
 
 ## Context
 
@@ -23,10 +24,10 @@ The product intent, including who the board is for and what is fair to say about
 
 ## Rationale
 
-The page should be usable with no setup, so the placeholder beeps stay off until they are turned on. The fuller tactile sound design is still to be built (ADR 0006). A streak strip was researched and not built. The mockup does not include one.
+The page should be usable with no setup, so sound stays off until it is turned on. The mockup’s beeps are the placeholder described above. The app’s clicks are [ADR 0008](0008-archive-repeat-sound.md). A streak strip was researched and not built. The mockup does not include one.
 
 ## Consequences
 
-- The settings popover is the only place motion and sound appear. They are not in the undo snapshot.
+- The settings window is the only place motion and sound appear. They are not in the undo snapshot.
 - Anyone opening the file hears nothing until they opt in.
 - A future streak is a new feature with its own decision, not an unfinished control in this page.

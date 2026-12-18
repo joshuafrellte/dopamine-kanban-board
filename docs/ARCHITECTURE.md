@@ -1,8 +1,8 @@
 # Architecture
 
-The running board is the Vite app in [web/](../web/). It is a kanban whose look and motion are meant to make a stage change feel immediate, including for people with ADHD. That rationale, and what it does not claim, is [adr/0006-adhd-reward.md](adr/0006-adhd-reward.md). There is no server and no account. The save is one browser key, described in [adr/0007-browser-save.md](adr/0007-browser-save.md). Google Fonts supplies the pixel title and headings. The intended tactile sound effects are not in the app; the Web Audio beeps are a placeholder.
+The running board is the Vite app in [web/](../web/). It is a kanban whose look and motion are meant to make a stage change feel immediate, including for people with ADHD. That rationale, and what it does not claim, is [adr/0006-adhd-reward.md](adr/0006-adhd-reward.md). The playful, 8-bit, CRT, hand-drawn, animated, tactile feel is inspired by Krillion and Geographido ([adr/0009-visual-references.md](adr/0009-visual-references.md)). There is no server and no account. The save is one browser key, described in [adr/0007-browser-save.md](adr/0007-browser-save.md). Google Fonts supplies the pixel title and headings. Optional clicks use the Web Audio API and stay off until Sound is turned on ([adr/0008-archive-repeat-sound.md](adr/0008-archive-repeat-sound.md)).
 
-[mockup/index.html](../mockup/index.html) is the earlier prototype. It still has no save. Its own notes are the ADRs 0001–0005. History of what was left out, including the questions not to invent, is [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md).
+[mockup/index.html](../mockup/index.html) is the earlier prototype. It still has no save. Which notes describe this app, and which are a snapshot that may lag it, is [Which docs stay current](#which-docs-stay-current).
 
 ## Shape
 
@@ -24,36 +24,38 @@ Browser
 
 | Piece | Responsibility |
 | --- | --- |
-| `BoardState` | Title, cards, filter, progress mode, date format, motion, sound, which card is open, undo stack. |
+| `BoardState` | Title, cards, archived cards, repeat schedules, filter, progress mode, date format, theme colours, motion, sound, wheel choice (Even or Urgent), which card is open, undo stack. |
 | `apply` | Every board change, including column rules. |
 | `loadBoard` / `writeSaved` | Read and write the browser save. |
-| `BoardProvider` | Holds state, plays the placeholder sounds, writes the save, handles undo keys. |
-| Views | Header, columns, cards, the open card, filter, settings. |
+| `BoardProvider` | Holds state, plays the clicks, writes the save, spawns a due repeat when the local day changes, handles undo keys. |
+| Views | Header, columns, cards, the open card, filter, settings, and the wheel. |
 | Pointer drag | Drop slot and `moveCard`. Mouse and touch. |
 
-Column ids are `todo`, `doing`, and `done`. Visible order is array order filtered by `column` and, when set, `category`.
+Column ids are `todo`, `doing`, and `done`. Visible order is array order filtered by `column` and, when set, `category`. The open card edits that card’s `category`. `categories()` lists each distinct non-empty name in first-seen order for the filter. A blank name becomes `"Personal"` when the field is left. If the active filter matches no card, it is cleared.
 
 ## Boundaries
 
 - **View:** React components and one CSS file.
-- **State:** one object. Card records hold `id`, `column`, `title`, `category`, `color`, `priority`, `due` (`YYYY-MM-DD` or null), `progressStyle` (`segments` or `percent`), `tiny`, `notes`, `repeat` (null, `{ kind: "daily" }`, `{ kind: "weekly" }`, or `{ kind: "days", n }` with `n` from 1 to 365), `showAll`, and `subtasks` (`id`, `title`, `done`). A saved `"Weekly"` string is read as weekly.
+- **State:** one object. Card records hold `id`, `column`, `title`, `category`, `color`, `priority`, `due` (`YYYY-MM-DD` or null), `progressStyle` (`segments` or `percent`), `tiny`, `notes`, `repeat` (null, `{ kind: "daily" }`, `{ kind: "weekly" }`, or `{ kind: "days", n }` with `n` from 1 to 365), optional `seriesId`, `showAll`, and `subtasks` (`id`, `title`, `done`). A saved `"Weekly"` string is read as weekly. `archived` holds filed cards. `schedules` holds each series id, the repeat rule, the next due date, and a template.
 - **Persistence:** `localStorage` key `dopamine-kanban-v1`. The undo stack stays in memory.
 - **Auth:** none. The page does not know who is using it.
 
-A drag that starts on a step row or a button is ignored. The archive button has no handler.
+A drag that starts on a step row or a button is ignored. A drop on the toolbar archive button files the card. The open-lid sprite shows only during that hover.
 
 ## Data flow
 
 1. `loadBoard` reads the save. With no key, it builds the sample (the same seven cards as the prototype) and the provider writes that sample.
-2. An event calls `apply()`. Changes that should be undoable snapshot title, cards, filter, and progress mode first.
+2. An event calls `apply()`. Changes that should be undoable snapshot title, cards, archived cards, repeat schedules, filter, and progress mode first.
 3. React draws the next state.
-4. The provider writes the save when title, cards, filter, progress mode, date format, motion, or sound change.
+4. The provider writes the save when title, cards, archived cards, schedules, filter, progress mode, date format, theme colours, motion, sound, or the wheel choice change. On load, and when a visible tab enters a new local day, a due schedule with no active copy adds one card to To do.
 
 Progress display: `styleOf()` uses the board progress mode when it is `"segments"` or `"percent"`. Otherwise a card with more than 10 subtasks is percent, and the rest use `card.progressStyle`.
 
 Due labels: `dueInfo()` compares a local calendar date with today. `diff === 0` → “Due today”; `diff === 1` → “Due tomorrow!”; `diff < 0` → “Due” plus a short date; `diff <= 2` → “Due” plus the weekday. Those four set `badge`, drawn as a yellow chip on collapsed cards. Expanded Doing cards say “due” plus the weekday for any date in the next seven days, including tomorrow. Settings stores `dateFormat` as `"named"` (Fri, Dec 18) or `"numeric"` (mm/dd/yyyy). Numeric mode replaces the short date and the near weekday with mm/dd/yyyy. Today and tomorrow stay worded that way. The choice is saved with the board and is left out of the undo snapshot, same as motion and sound. A save with no `dateFormat` loads as `"named"`.
 
-Pick score: numeric due date ascending, missing due last (`99999999`), then priority high, medium, low, unset. The sort runs on a copy of the visible To do list, not on the stored card order.
+Theme colours live on `theme`: `background`, `todo`, `doing`, and `done`. Each value is a key in `THEME_COLORS` (`cream`, `yellow`, `lilac`, `mint`, `sky`, `pink`, `peach`, `teal`). The provider writes them to `--page`, `--stage-todo`, `--stage-doing`, and `--stage-done`. Defaults are cream, yellow, lilac, and mint, which match the original page and columns. A save with no `theme` loads those defaults. A theme value outside that list is refused. Theme colours are saved with the board and left out of the undo snapshot. Settings is a dialog. The filter stays a popover.
+
+Spin for me lists the visible To do cards. `wheelBias` false is Even: every slice has weight 1. `wheelBias` true is Urgent: the weight is 1, plus a priority part (high 3, medium 2, low 1, none 0), plus a due part (overdue or today 3, within 7 days 2, later 1, none 0). **Let's go** moves that card to the top of the visible To do list and leaves it in To do. Closing before that does not reorder. An empty To do does not open the wheel, and the page says To do is clear. The choice is saved and left out of the undo snapshot. A save with no `wheelBias` loads as Even. Any value other than true or false is refused.
 
 ## Authentication and authorization
 
@@ -69,9 +71,21 @@ None.
 ## Constraints
 
 - Do not introduce a second source of truth beside the board state `apply()` returns.
-- The archive button stays unwired. Repeat stores daily, weekly, or every n days and does not schedule the next card. Notes stay plain text. Those are open questions, not gaps to fill quietly.
+- Notes stay plain text. Do not open pasted links unless that question is decided. Archive and repeat behave as [adr/0008-archive-repeat-sound.md](adr/0008-archive-repeat-sound.md).
 - `body.still` disables animations and transitions. A first visit sets motion off when `prefers-reduced-motion: reduce` matches. A saved visit uses the stored switch.
 - Icon pixels are authored at 16×16 and scaled with `image-rendering: pixelated`. The display sizes (48px, pencil 32px) divide evenly by 16.
+
+## Which docs stay current
+
+Update these when behaviour changes: [README](../README.md), [USER_GUIDE.md](USER_GUIDE.md), this file, [CODEBASE_GUIDE.md](CODEBASE_GUIDE.md), [AGENTS.md](../AGENTS.md), and ADRs [0003](adr/0003-column-movement-rules.md), [0004](adr/0004-pixel-icons-and-svg-title.md), [0007](adr/0007-browser-save.md), [0008](adr/0008-archive-repeat-sound.md), and [0009](adr/0009-visual-references.md). In [0006](adr/0006-adhd-reward.md), keep the product intent and any row that states what the app does. The research limits in that file stay as written.
+
+These are a snapshot of 18 December 2026. A later difference from the app is expected. Do not edit them only to remove that difference:
+
+- [IMPLEMENTATION_LOG.md](../IMPLEMENTATION_LOG.md) records the plan, the prototype, and the app as they stood that day.
+- [ADR 0005](adr/0005-calm-defaults.md) records the mockup’s sound and motion switches. The app’s clicks are [ADR 0008](adr/0008-archive-repeat-sound.md).
+- In ADR 0006, the status line that says sound is not implemented, and the column headed “In the mockup”, record the prototype.
+
+[ADR 0001](adr/0001-single-file-mockup.md) and [ADR 0002](adr/0002-in-memory-state.md) decide the prototype. They are not a picture of the app, and they are not rewritten when the app changes.
 
 ## Prototype
 
