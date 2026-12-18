@@ -1,4 +1,4 @@
-import type { ColorKey } from "./types.ts"
+import type { BoardTheme, ColorKey, ThemeColor } from "./types.ts"
 
 export const COLORS: Record<ColorKey, { card: string; tab: string; name: string }> = {
   blue: { card: "#9ed4f8", tab: "#c7e7fb", name: "Blue" },
@@ -12,6 +12,26 @@ export const COLORS: Record<ColorKey, { card: string; tab: string; name: string 
 }
 
 export const COLOR_KEYS = Object.keys(COLORS) as ColorKey[]
+
+export const THEME_COLORS: Record<ThemeColor, { hex: string; name: string }> = {
+  cream: { hex: "#f6f1e6", name: "Cream" },
+  yellow: { hex: "#f7e7a2", name: "Yellow" },
+  lilac: { hex: "#d2bef6", name: "Lilac" },
+  mint: { hex: "#c6e8aa", name: "Mint" },
+  sky: { hex: "#9ed4f8", name: "Sky" },
+  pink: { hex: "#f8c6dc", name: "Pink" },
+  peach: { hex: "#f8c896", name: "Peach" },
+  teal: { hex: "#7fe0c8", name: "Teal" },
+}
+
+export const THEME_KEYS = Object.keys(THEME_COLORS) as ThemeColor[]
+
+export const DEFAULT_THEME: BoardTheme = {
+  background: "cream",
+  todo: "yellow",
+  doing: "lilac",
+  done: "mint",
+}
 
 export const ADD_COLORS: ColorKey[] = ["pink", "blue", "lilac", "peach", "butter", "sage"]
 

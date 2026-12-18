@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import { apply, dueInfo, emptyBoard, parseSaved, repeatLabel, styleOf, toSaved } from "./rules.ts"
+import { DEFAULT_THEME } from "./palette.ts"
+import { apply, categories, dueInfo, emptyBoard, parseSaved, repeatLabel, styleOf, toSaved } from "./rules.ts"
 import type { Card } from "./types.ts"
 
 function step(id: string, done = false): Card["subtasks"][number] {
@@ -150,6 +151,39 @@ describe("pick for me", () => {
 })
 
 describe("edits and undo", () => {
+  it("changes one card's category and lists each distinct name once", () => {
+    let state = board([
+      task({ id: "a", column: "todo", title: "Write", category: "Personal" }),
+      task({ id: "b", column: "todo", title: "Read", category: "Personal" }),
+    ])
+    state = apply(state, { type: "setFilter", filter: "Personal" }).state
+    state = apply(state, { type: "open", id: "a" }).state
+    state = apply(state, { type: "pushHistory" }).state
+    state = apply(state, { type: "setField", field: "category", value: "  School  " }).state
+    state = apply(state, { type: "normalizeCategory" }).state
+    expect(state.cards.map((card) => card.category)).toEqual(["School", "Personal"])
+    expect(categories(state.cards)).toEqual(["School", "Personal"])
+    expect(state.filter).toBe("Personal")
+    state = apply(state, { type: "undo" }).state
+    expect(state.cards[0].category).toBe("Personal")
+    expect(state.filter).toBe("Personal")
+
+    state = apply(state, { type: "open", id: "a" }).state
+    state = apply(state, { type: "setField", field: "category", value: "School" }).state
+    state = apply(state, { type: "normalizeCategory" }).state
+    state = apply(state, { type: "open", id: "b" }).state
+    state = apply(state, { type: "setField", field: "category", value: "School" }).state
+    state = apply(state, { type: "normalizeCategory" }).state
+    expect(categories(state.cards)).toEqual(["School"])
+    expect(state.filter).toBeNull()
+
+    state = apply(state, { type: "open", id: "a" }).state
+    state = apply(state, { type: "setField", field: "category", value: "   " }).state
+    state = apply(state, { type: "normalizeCategory" }).state
+    expect(state.cards[0].category).toBe("Personal")
+    expect(categories(state.cards)).toEqual(["Personal", "School"])
+  })
+
   it("keeps one undo step for a typing session and restores the previous title", () => {
     let state = board([task({ id: "a", column: "todo", title: "Write" })])
     state = apply(state, { type: "open", id: "a" }).state
@@ -184,15 +218,20 @@ describe("edits and undo", () => {
     expect(state.cards[1].fresh).toBe(false)
   })
 
-  it("does not undo motion or the date format", () => {
+  it("does not undo motion, the date format, or theme colours", () => {
     let state = board([task({ id: "a", column: "todo", title: "Write" })])
     state = apply(state, { type: "renameBoard", title: "Other" }).state
     state = apply(state, { type: "toggleMotion" }).state
     state = apply(state, { type: "setDateFormat", format: "numeric" }).state
+    state = apply(state, { type: "setTheme", slot: "background", color: "sky" }).state
+    state = apply(state, { type: "setTheme", slot: "done", color: "pink" }).state
     const undone = apply(state, { type: "undo" })
     expect(undone.state.title).toBe("My board")
     expect(undone.state.motion).toBe(false)
     expect(undone.state.dateFormat).toBe("numeric")
+    expect(undone.state.theme.background).toBe("sky")
+    expect(undone.state.theme.done).toBe("pink")
+    expect(undone.state.theme.todo).toBe("yellow")
     expect(undone.state.history).toHaveLength(0)
   })
 
@@ -237,6 +276,10 @@ describe("import", () => {
     delete old.dateFormat
     expect(parseSaved(old)?.dateFormat).toBe("named")
     expect(parseSaved({ ...saved, dateFormat: "iso" })).toBeNull()
+    const older = { ...saved } as { theme?: unknown }
+    delete older.theme
+    expect(parseSaved(older)?.theme).toEqual(DEFAULT_THEME)
+    expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, background: "nope" } })).toBeNull()
   })
 
   it("replaces the board and keeps the previous one on the undo stack", () => {
@@ -246,6 +289,7 @@ describe("import", () => {
       title: "Imported",
       sound: true,
       dateFormat: "numeric",
+      theme: { background: "sky", todo: "pink", doing: "peach", done: "teal" },
       cards: [task({ id: "b", column: "doing", title: "Brought" })],
     })
     const next = apply(start, { type: "importBoard", saved: incoming })
@@ -253,10 +297,12 @@ describe("import", () => {
     expect(next.state.cards.map((card) => card.id)).toEqual(["b"])
     expect(next.state.sound).toBe(true)
     expect(next.state.dateFormat).toBe("numeric")
+    expect(next.state.theme.todo).toBe("pink")
     const back = apply(next.state, { type: "undo" })
     expect(back.state.title).toBe("My board")
     expect(back.state.cards[0].id).toBe("a")
     expect(back.state.sound).toBe(true)
     expect(back.state.dateFormat).toBe("numeric")
+    expect(back.state.theme.todo).toBe("pink")
   })
 })

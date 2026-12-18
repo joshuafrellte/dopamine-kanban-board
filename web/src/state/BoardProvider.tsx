@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { burst, playDone, playTick, setSoundEnabled } from "../audio.ts"
+import { THEME_COLORS } from "../model/palette.ts"
 import { apply, parseSaved, toSaved } from "../model/rules.ts"
 import { loadBoard, writeSaved } from "../model/storage.ts"
 import type { Action, ApplyResult, BoardState } from "../model/types.ts"
@@ -76,12 +77,17 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle("motion", state.motion)
     document.body.classList.toggle("still", !state.motion)
     document.title = state.title
-  }, [state.motion, state.title])
+    const root = document.documentElement
+    root.style.setProperty("--page", THEME_COLORS[state.theme.background].hex)
+    root.style.setProperty("--stage-todo", THEME_COLORS[state.theme.todo].hex)
+    root.style.setProperty("--stage-doing", THEME_COLORS[state.theme.doing].hex)
+    root.style.setProperty("--stage-done", THEME_COLORS[state.theme.done].hex)
+  }, [state.motion, state.title, state.theme])
 
-  const { title, cards, filter, progressMode, dateFormat, motion, sound } = state
+  const { title, cards, filter, progressMode, dateFormat, theme, motion, sound } = state
   useEffect(() => {
-    writeSaved({ version: 1, title, cards, filter, progressMode, dateFormat, motion, sound })
-  }, [title, cards, filter, progressMode, dateFormat, motion, sound])
+    writeSaved({ version: 1, title, cards, filter, progressMode, dateFormat, theme, motion, sound })
+  }, [title, cards, filter, progressMode, dateFormat, theme, motion, sound])
 
   useEffect(() => {
     if (!state.settleToken || !state.justMovedId) return
@@ -113,7 +119,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
       if (!state.panel) return
       const target = event.target
       if (!(target instanceof Element)) return
-      if (target.closest(".popover, #filterBtn, #settingsBtn")) return
+      if (target.closest(".popover, .settings-modal, #filterBtn, #settingsBtn")) return
       act({ type: "closePanel" })
     }
     document.addEventListener("click", onClick)

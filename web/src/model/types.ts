@@ -12,6 +12,15 @@ export type ColorKey =
   | "lime"
   | "butter"
   | "sage"
+export type ThemeColor = "cream" | "yellow" | "lilac" | "mint" | "sky" | "pink" | "peach" | "teal"
+export type ThemeSlot = "background" | "todo" | "doing" | "done"
+
+export interface BoardTheme {
+  background: ThemeColor
+  todo: ThemeColor
+  doing: ThemeColor
+  done: ThemeColor
+}
 
 export interface Subtask {
   id: string
@@ -51,6 +60,7 @@ export interface BoardState {
   panel: "filter" | "settings" | null
   progressMode: ProgressMode
   dateFormat: DateFormat
+  theme: BoardTheme
   motion: boolean
   sound: boolean
   openId: string | null
@@ -70,6 +80,7 @@ export interface SavedBoard {
   filter: string | null
   progressMode: ProgressMode
   dateFormat: DateFormat
+  theme: BoardTheme
   motion: boolean
   sound: boolean
 }
@@ -87,6 +98,7 @@ export type Action =
   | { type: "closePanel" }
   | { type: "setProgress"; mode: ProgressStyle }
   | { type: "setDateFormat"; format: DateFormat }
+  | { type: "setTheme"; slot: ThemeSlot; color: ThemeColor }
   | { type: "toggleMotion" }
   | { type: "toggleSound" }
   | { type: "open"; id: string }
@@ -97,8 +109,9 @@ export type Action =
   | { type: "setRepeat"; repeat: Repeat | null; history?: boolean }
   | { type: "setDue"; due: string | null }
   | { type: "pushHistory" }
-  | { type: "setField"; field: "title" | "tiny" | "notes"; value: string }
+  | { type: "setField"; field: "title" | "tiny" | "notes" | "category"; value: string }
   | { type: "normalizeTitle" }
+  | { type: "normalizeCategory" }
   | { type: "addSub" }
   | { type: "setSubTitle"; subId: string; title: string }
   | { type: "normalizeSubTitle"; subId: string }

@@ -1,3 +1,4 @@
+import { DEFAULT_THEME } from "./palette.ts"
 import { localISO } from "./rules.ts"
 import type { BoardState, Card } from "./types.ts"
 
@@ -40,6 +41,7 @@ export function createSample(motion: boolean, now = new Date()): BoardState {
     panel: null,
     progressMode: null,
     dateFormat: "named",
+    theme: { ...DEFAULT_THEME },
     motion,
     sound: false,
     openId: null,

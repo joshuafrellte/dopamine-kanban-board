@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { icons } from "../icons.ts"
+import { THEME_COLORS, THEME_KEYS } from "../model/palette.ts"
 import { categories } from "../model/rules.ts"
+import type { ThemeColor, ThemeSlot } from "../model/types.ts"
 import { useBoard } from "../state/context.ts"
 import { Logo } from "./Logo.tsx"
 
@@ -17,6 +19,7 @@ export function Header() {
   }, [editing])
 
   return (
+    <>
     <header className="top">
       <div className="brand">
         {editing ? (
@@ -84,17 +87,20 @@ export function Header() {
           data-tip="Settings"
           aria-label="Settings"
           aria-pressed={state.panel === "settings"}
+          aria-haspopup="dialog"
           onClick={() => act({ type: "togglePanel", panel: "settings" })}
         >
           <img src={icons.gear} alt="" />
         </button>
-        {state.panel && (
+        {state.panel === "filter" && (
           <div className="popover" onClick={(event) => event.stopPropagation()}>
-            {state.panel === "filter" ? <FilterPanel /> : <SettingsPanel />}
+            <FilterPanel />
           </div>
         )}
       </div>
     </header>
+    {state.panel === "settings" && <SettingsModal />}
+    </>
   )
 }
 
@@ -129,10 +135,76 @@ function FilterPanel() {
   )
 }
 
-function SettingsPanel() {
+function SettingsModal() {
   const { state, act, exportBoard, importFile } = useBoard()
+  const closeRef = useRef<HTMLButtonElement>(null)
+  const [slot, setSlot] = useState<ThemeSlot | null>(null)
+
+  useEffect(() => {
+    closeRef.current?.focus()
+  }, [])
+
+  useEffect(() => {
+    if (!slot) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "Escape") return
+      event.preventDefault()
+      event.stopPropagation()
+      setSlot(null)
+    }
+    document.addEventListener("keydown", onKey, true)
+    return () => document.removeEventListener("keydown", onKey, true)
+  }, [slot])
+
   return (
-    <>
+    <div className="settings-modal" onClick={() => act({ type: "closePanel" })}>
+      <div
+        className="settings-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="settingsTitle"
+        onClick={(event) => {
+          event.stopPropagation()
+          const target = event.target
+          if (!(target instanceof Element) || target.closest(".menu, .menu-anchor")) return
+          setSlot(null)
+        }}
+      >
+        <div className="settings-head">
+          <h2 id="settingsTitle">Settings</h2>
+          <button
+            ref={closeRef}
+            type="button"
+            className="close-x"
+            aria-label="Close settings"
+            onClick={() => act({ type: "closePanel" })}
+          >
+            <img src={icons.x} alt="" />
+          </button>
+        </div>
+        <p className="pop-label">Colours</p>
+        <div className="fields">
+          {(
+            [
+              ["background", "Background"],
+              ["todo", "To do"],
+              ["doing", "Doing"],
+              ["done", "Done"],
+            ] as const
+          ).map(([themeSlot, label]) => (
+            <ThemeRow
+              key={themeSlot}
+              label={label}
+              themeSlot={themeSlot}
+              open={slot === themeSlot}
+              onToggle={() => setSlot(slot === themeSlot ? null : themeSlot)}
+              onPick={(color) => {
+                act({ type: "setTheme", slot: themeSlot, color })
+                setSlot(null)
+              }}
+            />
+          ))}
+        </div>
       <p className="pop-label">Progress</p>
       <div className="pair">
         <button
@@ -210,7 +282,58 @@ function SettingsPanel() {
           />
         </label>
       </div>
-    </>
+      </div>
+    </div>
+  )
+}
+
+function ThemeRow({
+  label,
+  themeSlot,
+  open,
+  onToggle,
+  onPick,
+}: {
+  label: string
+  themeSlot: ThemeSlot
+  open: boolean
+  onToggle: () => void
+  onPick: (color: ThemeColor) => void
+}) {
+  const { state } = useBoard()
+  const current = state.theme[themeSlot]
+  const paint = THEME_COLORS[current]
+  return (
+    <div className="row">
+      <span>{label}</span>
+      <div className="menu-anchor">
+        <button
+          type="button"
+          className="swatch-btn"
+          style={{ background: paint.hex }}
+          aria-label={`${label} colour, ${paint.name}`}
+          aria-expanded={open}
+          aria-haspopup="listbox"
+          onClick={onToggle}
+        />
+        {open && (
+          <div className="menu swatch-grid" role="listbox" aria-label={label}>
+            {THEME_KEYS.map((key) => (
+              <button
+                key={key}
+                type="button"
+                role="option"
+                className="swatch"
+                aria-selected={key === current}
+                aria-label={THEME_COLORS[key].name}
+                style={{ background: THEME_COLORS[key].hex }}
+                onClick={() => onPick(key)}
+              />
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }
 

@@ -1,8 +1,9 @@
-import { ADD_COLORS, COLORS, PRIORITIES } from "./palette.ts"
+import { ADD_COLORS, COLORS, DEFAULT_THEME, PRIORITIES, THEME_COLORS } from "./palette.ts"
 import type {
   Action,
   ApplyResult,
   BoardState,
+  BoardTheme,
   Card,
   ColumnId,
   DateFormat,
@@ -13,6 +14,8 @@ import type {
   SavedBoard,
   Snapshot,
   Subtask,
+  ThemeColor,
+  ThemeSlot,
 } from "./types.ts"
 
 const HISTORY_CAP = 40
@@ -124,7 +127,7 @@ export function visible(state: Pick<BoardState, "cards" | "filter">, column: Col
 export function categories(cards: Card[]): string[] {
   const seen: string[] = []
   for (const card of cards) {
-    if (!seen.includes(card.category)) seen.push(card.category)
+    if (card.category && !seen.includes(card.category)) seen.push(card.category)
   }
   return seen
 }
@@ -257,6 +260,7 @@ export function toSaved(state: BoardState): SavedBoard {
     filter: state.filter,
     progressMode: state.progressMode,
     dateFormat: state.dateFormat,
+    theme: { ...state.theme },
     motion: state.motion,
     sound: state.sound,
   }
@@ -269,6 +273,7 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     filter: saved.filter,
     progressMode: saved.progressMode,
     dateFormat: saved.dateFormat,
+    theme: { ...saved.theme },
     motion: saved.motion,
     sound: saved.sound,
     panel: null,
@@ -335,6 +340,8 @@ export function parseSaved(data: unknown): SavedBoard | null {
   if (typeof raw.motion !== "boolean" || typeof raw.sound !== "boolean" || !Array.isArray(raw.cards)) return null
   const dateFormat = parseDateFormat(raw.dateFormat)
   if (!dateFormat) return null
+  const theme = parseTheme(raw.theme)
+  if (!theme) return null
   const cards: Card[] = []
   const ids = new Set<string>()
   for (const item of raw.cards) {
@@ -350,6 +357,7 @@ export function parseSaved(data: unknown): SavedBoard | null {
     filter: raw.filter,
     progressMode: raw.progressMode,
     dateFormat,
+    theme,
     motion: raw.motion,
     sound: raw.sound,
   }
@@ -359,6 +367,21 @@ function parseDateFormat(value: unknown): DateFormat | null {
   if (value === undefined) return "named"
   if (value === "named" || value === "numeric") return value
   return null
+}
+
+const THEME_SLOTS: ThemeSlot[] = ["background", "todo", "doing", "done"]
+
+function parseTheme(value: unknown): BoardTheme | null {
+  if (value === undefined) return { ...DEFAULT_THEME }
+  if (!value || typeof value !== "object") return null
+  const raw = value as Record<string, unknown>
+  const theme = { ...DEFAULT_THEME }
+  for (const slot of THEME_SLOTS) {
+    const color = raw[slot]
+    if (typeof color !== "string" || !(color in THEME_COLORS)) return null
+    theme[slot] = color as ThemeColor
+  }
+  return theme
 }
 
 function toggleSub(state: BoardState, cardId: string, subId: string): ApplyResult {
@@ -534,6 +557,10 @@ export function apply(state: BoardState, action: Action): ApplyResult {
     }
     case "setDateFormat":
       return action.format === state.dateFormat ? { state } : { state: { ...state, dateFormat: action.format } }
+    case "setTheme": {
+      if (!(action.color in THEME_COLORS) || state.theme[action.slot] === action.color) return { state }
+      return { state: { ...state, theme: { ...state.theme, [action.slot]: action.color } } }
+    }
     case "toggleMotion":
       return { state: { ...state, motion: !state.motion } }
     case "toggleSound":
@@ -572,6 +599,8 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       return {
         state: editOpen(state, (card) => (card.title.trim() ? card : { ...card, title: "New task" }), false),
       }
+    case "normalizeCategory":
+      return normalizeCategory(state)
     case "addSub":
       return {
         state: editOpen(
@@ -641,6 +670,18 @@ export function apply(state: BoardState, action: Action): ApplyResult {
   }
 }
 
+function normalizeCategory(state: BoardState): ApplyResult {
+  if (!state.openId) return { state }
+  const open = state.cards.find((card) => card.id === state.openId)
+  if (!open) return { state }
+  const category = open.category.trim() || "Personal"
+  let next = category === open.category ? state : editOpen(state, (card) => ({ ...card, category }), false)
+  if (next.filter && !next.cards.some((card) => card.category === next.filter)) {
+    next = { ...next, filter: null }
+  }
+  return { state: next }
+}
+
 function assertNever(action: never): ApplyResult {
   throw new Error("Unknown action " + JSON.stringify(action))
 }
@@ -652,6 +693,7 @@ export function emptyBoard(motion: boolean): BoardState {
     panel: null,
     progressMode: null,
     dateFormat: "named",
+    theme: { ...DEFAULT_THEME },
     motion,
     sound: false,
     openId: null,

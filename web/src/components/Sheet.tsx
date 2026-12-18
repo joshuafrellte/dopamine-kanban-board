@@ -163,6 +163,21 @@ export function Sheet() {
         </div>
         <div className="fields">
           <div className="row">
+            <span>Category</span>
+            <input
+              className="category"
+              value={card.category}
+              maxLength={40}
+              aria-label="Category"
+              onFocus={() => mark("category")}
+              onChange={(event) => act({ type: "setField", field: "category", value: event.target.value })}
+              onBlur={() => act({ type: "normalizeCategory" })}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") event.currentTarget.blur()
+              }}
+            />
+          </div>
+          <div className="row">
             <span>Priority</span>
             <button type="button" className="btn" onClick={() => act({ type: "cyclePriority" })}>
               {priorityLabel(card.priority)}

@@ -35,26 +35,28 @@ export function CardView({ card, dragging }: { card: CardRecord; dragging: boole
         act({ type: "open", id: card.id })
       }}
     >
-      <div className="tab">{card.category}</div>
-      <div className="card-body">
-        <h3>{card.title}</h3>
-        {open ? (
-          <>
-            <Bar card={card} />
-            {card.subtasks.length > 0 && <SubList card={card} />}
-            <ExpandedMeta card={card} />
-            {ready && (
-              <button type="button" className="btn butter wide finish" data-act="finish">
-                Move to Done
-              </button>
-            )}
-          </>
-        ) : (
-          <>
-            <Bar card={card} />
-            {done ? null : <CollapsedMeta card={card} />}
-          </>
-        )}
+      <div className={done ? "card-face" : undefined}>
+        <div className="tab">{card.category}</div>
+        <div className="card-body">
+          <h3>{card.title}</h3>
+          {open ? (
+            <>
+              <Bar card={card} />
+              {card.subtasks.length > 0 && <SubList card={card} />}
+              <ExpandedMeta card={card} />
+              {ready && (
+                <button type="button" className="btn butter wide finish" data-act="finish">
+                  Move to Done
+                </button>
+              )}
+            </>
+          ) : (
+            <>
+              <Bar card={card} />
+              {done ? null : <CollapsedMeta card={card} />}
+            </>
+          )}
+        </div>
       </div>
       {done && <img className="done-mark" src={icons.checkThin} alt="" />}
     </article>
