@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { confetti, playMove, playTick, playWheelWin, setSoundEnabled } from "../audio.ts"
+import { icons } from "../icons.ts"
 import { themeHex } from "../model/palette.ts"
 import { apply, localISO, parseSaved, toSaved } from "../model/rules.ts"
 import { loadBoard, writeSaved } from "../model/storage.ts"
@@ -82,18 +83,21 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     document.body.classList.toggle("still", !state.motion)
     document.body.classList.toggle("dark", state.darkMode)
     document.body.classList.toggle("bars-8bit", state.barLook === "8bit")
+    document.body.classList.toggle("checks-8bit", state.checkLook === "8bit")
     document.title = state.title
     const root = document.documentElement
     root.style.setProperty("--page", themeHex(state.theme.background))
     root.style.setProperty("--stage-todo", themeHex(state.theme.todo))
     root.style.setProperty("--stage-doing", themeHex(state.theme.doing))
     root.style.setProperty("--stage-done", themeHex(state.theme.done))
-  }, [state.motion, state.darkMode, state.barLook, state.title, state.theme])
+    root.style.setProperty("--check-off", `url("${icons.checkOff}")`)
+    root.style.setProperty("--check-on", `url("${icons.checkOn}")`)
+  }, [state.motion, state.darkMode, state.barLook, state.checkLook, state.title, state.theme])
 
-  const { title, cards, archived, schedules, filter, progressMode, barLook, dateFormat, theme, darkMode, motion, sound, wheelBias } = state
+  const { title, cards, archived, schedules, filter, progressMode, barLook, checkLook, dateFormat, theme, darkMode, motion, sound, wheelBias } = state
   useEffect(() => {
     writeSaved(toSaved(state))
-  }, [state, title, cards, archived, schedules, filter, progressMode, barLook, dateFormat, theme, darkMode, motion, sound, wheelBias])
+  }, [state, title, cards, archived, schedules, filter, progressMode, barLook, checkLook, dateFormat, theme, darkMode, motion, sound, wheelBias])
 
   useEffect(() => {
     let day = localISO(new Date())

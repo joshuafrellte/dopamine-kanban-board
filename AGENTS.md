@@ -32,7 +32,7 @@ The prototype is opened as `mockup/index.html` or any static server on `mockup/`
 - New app behaviour goes through `apply()` in [web/src/model/rules.ts](web/src/model/rules.ts). Views read state and dispatch actions. Do not keep a second copy of the column rules in a component.
 - Card text is rendered as React children, not as HTML strings. Do not reintroduce `innerHTML` for titles or notes.
 - Board title is three SVG `<text>` nodes in `Logo`. Do not set the heading’s text content to a single string and drop the outlines.
-- Pixel icons stay `viewBox="0 0 16 16"` with `shape-rendering="crispEdges"`. Toolbar buttons are 48×48 CSS pixels; the pencil button is 32×32. When asked to create or rebuild an icon SVG, render a preview at the size it is shown and look at it. Cross-check that preview against the reference, repeatedly, until the icon matches. Do not say it is done, and do not put it in the app, until the preview looks right. If a reference image was given, the SVG matches that reference before it is used. Depart from the reference only when the developer asks for a specific change to it.
+- Pixel icons stay `viewBox="0 0 16 16"` with `shape-rendering="crispEdges"`. The 8-bit checkbox pair is the exception: `check-off.svg` and `check-on.svg` use `viewBox="0 0 10 10"` and still draw at 16×16 CSS pixels. Toolbar buttons are 48×48 CSS pixels; the pencil button is 32×32. When asked to create or rebuild an icon SVG, render a preview at the size it is shown and look at it. Cross-check that preview against the reference, repeatedly, until the icon matches. Do not say it is done, and do not put it in the app, until the preview looks right. If a reference image was given, the SVG matches that reference before it is used. Depart from the reference only when the developer asks for a specific change to it.
 - Column headers are the names only (`To do`, `Doing`, `Done`). Do not put a count back on the header. Per-card progress (`1/4`, `50%`) stays.
 - Mint (`#c6e8aa` column, `#2f9e44` progress) is the done / completed colour. Light-mode outlines and hard shadows use `#1a120c`. Dark mode uses black and gray fills; column and card colours paint those outlines.
 - Sound stays off unless the user turns it on. On a first visit, motion follows `prefers-reduced-motion`. A later visit uses the saved switch.
@@ -40,7 +40,7 @@ The prototype is opened as `mockup/index.html` or any static server on `mockup/`
 
 ## Architectural constraints
 
-- One board state object, updated by `apply()`. Undo stores up to 40 snapshots of title, cards, archived cards, repeat schedules, filter, and progress mode. Motion, sound, date format, theme colours, and bar look are not in that snapshot. The undo stack is not written to `localStorage`.
+- One board state object, updated by `apply()`. Undo stores up to 40 snapshots of title, cards, archived cards, repeat schedules, filter, and progress mode. Motion, sound, date format, theme colours, bar look, and checkbox look are not in that snapshot. The undo stack is not written to `localStorage`.
 - Drag uses pointer events on the board, for mouse and touch. The insertion line is `#dropLine`. A drop on `#archiveBtn` files the card. The open-lid icon shows only while the pointer is over that button.
 - Repeat stores daily, weekly, or every n days. Finishing schedules one later copy. It does not create a card per missed interval.
 - There is no router, API, or auth. Do not document those as present.

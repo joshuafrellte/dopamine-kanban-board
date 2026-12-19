@@ -24,11 +24,17 @@ web/
   src/model/sample.ts
   src/model/storage.ts
   src/state/          provider and context
-  src/components/     header, board, card, open card, logo, colour picker
+  src/components/     header, board, card, open card, settings, logo, colour picker, pixel scrollbar
 mockup/
   index.html          prototype only; still resets on refresh
   icons/
     plus.svg          add
+    check-off.svg     8-bit checkbox, open, 10×10
+    check-on.svg      8-bit checkbox, checked, 10×10
+    check-press.svg   8-bit checkbox frame, pressed
+    check-fill.svg    8-bit checkbox frame, fill rising
+    check-spark.svg   8-bit checkbox frame, checked with sparks
+    check-sheet.svg   8-bit checkbox frames
     funnel.svg        filter
     undo.svg
     gear.svg          settings
@@ -40,6 +46,16 @@ mockup/
     trash.svg         delete a card
     back.svg          cancel a delete
     x.svg             close the open card
+    sun.svg           settings, light
+    moon.svg          settings, dark
+    calendar.svg      settings, date format
+    speaker.svg       settings, sound on
+    speaker-off.svg   settings, sound off
+    spark.svg         settings, motion on
+    floppy.svg        settings, export and import
+    arrow-up.svg      settings, export
+    arrow-down.svg    settings, import
+    warn.svg          settings, urgent wheel
 ```
 
 `mockup/icons/__pycache__/` is leftover bytecode from a deleted generator, if it is still on disk. Nothing reads it.
@@ -62,7 +78,7 @@ mockup/
 
 ## Icons
 
-Each file is one SVG, `viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, pixels as `<rect>` elements. The app does not run a generator.
+Each file is one SVG, `viewBox="0 0 16 16"`, `shape-rendering="crispEdges"`, pixels as `<rect>` elements. `check-off.svg` and `check-on.svg` use `viewBox="0 0 10 10"`. The app does not run a generator.
 
 ## Docs
 

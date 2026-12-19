@@ -41,6 +41,7 @@ export function createSample(motion: boolean, now = new Date()): BoardState {
     panel: null,
     progressMode: null,
     barLook: "flat",
+    checkLook: "8bit",
     dateFormat: "named",
     theme: { ...DEFAULT_THEME },
     darkMode: false,

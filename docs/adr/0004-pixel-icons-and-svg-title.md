@@ -9,7 +9,7 @@ The look is playful and colourful, with an 8-bit touch: chunky pixels, thick ink
 
 ## Decision
 
-- Icons are hand-built 16×16 SVGs in `mockup/icons/`, displayed at 48×48 (pencil 32×32) with `image-rendering: pixelated`. Shapes use square `<rect>`s and `shape-rendering="crispEdges"`.
+- Icons are hand-built 16×16 SVGs in `mockup/icons/`, displayed at 48×48 (pencil 32×32, checkbox 16×16) with `image-rendering: pixelated`. The 8-bit checkbox pair is 10×10 and is still displayed at 16×16. Shapes use square `<rect>`s and `shape-rendering="crispEdges"`.
 - The board title is three SVG `<text>` nodes (shadow, stroke, gradient fill), measured with `getComputedTextLength()` and written only through `setLogo()`. The name is capped at 18 characters.
 
 ## Alternatives
@@ -20,7 +20,7 @@ The look is playful and colourful, with an 8-bit touch: chunky pixels, thick ink
 
 ## Rationale
 
-16×16 scales by an integer at both button sizes (3 CSS pixels and 2). A 12×12 grid would not divide into the 32px pencil. Owning the SVGs keeps outline, shade, and silhouette in the same grid. SVG text can fill and stroke the same glyphs; the CSS stroke could not.
+16×16 scales by an integer at the toolbar and pencil sizes (3 CSS pixels and 2). Flat and 8-bit checkboxes share the 16px size so the checklist stays even. The 8-bit pair is drawn from a 10×10 grid because that is the supplied sprite. A 12×12 grid would not divide into the 32px pencil. Owning the SVGs keeps outline, shade, and silhouette in the same grid. SVG text can fill and stroke the same glyphs; the CSS stroke could not.
 
 ## Consequences
 

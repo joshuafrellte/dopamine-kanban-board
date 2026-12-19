@@ -3,6 +3,7 @@ export type Priority = "high" | "medium" | "low" | null
 export type ProgressStyle = "segments" | "percent"
 export type ProgressMode = ProgressStyle | null
 export type BarLook = "flat" | "8bit"
+export type CheckLook = "flat" | "8bit"
 export type DateFormat = "named" | "numeric"
 export type ColorKey =
   | "blue"
@@ -86,6 +87,7 @@ export interface BoardState {
   schedules: RepeatSchedule[]
   progressMode: ProgressMode
   barLook: BarLook
+  checkLook: CheckLook
   dateFormat: DateFormat
   theme: BoardTheme
   darkMode: boolean
@@ -109,6 +111,7 @@ export interface SavedBoard {
   filter: string | null
   progressMode: ProgressMode
   barLook: BarLook
+  checkLook: CheckLook
   dateFormat: DateFormat
   theme: BoardTheme
   darkMode: boolean
@@ -137,6 +140,7 @@ export type Action =
   | { type: "closePanel" }
   | { type: "setProgress"; mode: ProgressStyle }
   | { type: "setBarLook"; look: BarLook }
+  | { type: "setCheckLook"; look: CheckLook }
   | { type: "setDateFormat"; format: DateFormat }
   | { type: "setTheme"; slot: ThemeSlot; color: ThemePaint }
   | { type: "toggleDark" }

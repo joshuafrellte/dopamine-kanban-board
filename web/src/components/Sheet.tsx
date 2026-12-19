@@ -5,6 +5,7 @@ import { dueInfo, isReady, priorityLabel, repeatLabel } from "../model/rules.ts"
 import { useBoard } from "../state/context.ts"
 import { Bar } from "./Card.tsx"
 import { ColorMenu, DueCalendar, RepeatMenu } from "./FieldMenus.tsx"
+import { PixelScroll } from "./PixelScroll.tsx"
 
 export function Sheet() {
   const { state, act, finishFrom } = useBoard()
@@ -95,7 +96,8 @@ export function Sheet() {
           setMenu(null)
         }}
       >
-        <div className="sheet-top">
+        <PixelScroll>
+          <div className="sheet-top">
           <p className="eyebrow">{card.category}</p>
           <button ref={closeRef} type="button" className="close-x" aria-label="Close" onClick={() => act({ type: "close" })}>
             <img src={icons.x} alt="" />
@@ -284,6 +286,7 @@ export function Sheet() {
         <button type="button" className="btn wide delete" aria-label="Delete" onClick={askDelete}>
           <img src={icons.trash} alt="" />
         </button>
+        </PixelScroll>
       </div>
     </div>
     {confirmDelete && (

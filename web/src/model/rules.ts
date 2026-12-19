@@ -3,6 +3,7 @@ import type {
   Action,
   ApplyResult,
   BarLook,
+  CheckLook,
   BoardState,
   BoardTheme,
   Card,
@@ -352,6 +353,7 @@ export function toSaved(state: BoardState): SavedBoard {
     filter: state.filter,
     progressMode: state.progressMode,
     barLook: state.barLook,
+    checkLook: state.checkLook,
     dateFormat: state.dateFormat,
     theme: { ...state.theme },
     darkMode: state.darkMode,
@@ -370,6 +372,7 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     filter: saved.filter,
     progressMode: saved.progressMode,
     barLook: saved.barLook,
+    checkLook: saved.checkLook,
     dateFormat: saved.dateFormat,
     theme: { ...saved.theme },
     darkMode: saved.darkMode,
@@ -443,6 +446,8 @@ export function parseSaved(data: unknown): SavedBoard | null {
   if (!(raw.progressMode === null || raw.progressMode === "segments" || raw.progressMode === "percent")) return null
   const barLook = parseBarLook(raw.barLook)
   if (!barLook) return null
+  const checkLook = parseCheckLook(raw.checkLook)
+  if (!checkLook) return null
   if (typeof raw.motion !== "boolean" || typeof raw.sound !== "boolean" || !Array.isArray(raw.cards)) return null
   const dateFormat = parseDateFormat(raw.dateFormat)
   if (!dateFormat) return null
@@ -471,6 +476,7 @@ export function parseSaved(data: unknown): SavedBoard | null {
     filter: raw.filter,
     progressMode: raw.progressMode,
     barLook,
+    checkLook,
     dateFormat,
     theme,
     darkMode,
@@ -579,6 +585,12 @@ function parseDarkMode(value: unknown): boolean | null {
 
 function parseBarLook(value: unknown): BarLook | null {
   if (value === undefined) return "flat"
+  if (value === "flat" || value === "8bit") return value
+  return null
+}
+
+function parseCheckLook(value: unknown): CheckLook | null {
+  if (value === undefined) return "8bit"
   if (value === "flat" || value === "8bit") return value
   return null
 }
@@ -916,6 +928,8 @@ export function apply(state: BoardState, action: Action): ApplyResult {
     }
     case "setBarLook":
       return action.look === state.barLook ? { state } : { state: { ...state, barLook: action.look } }
+    case "setCheckLook":
+      return action.look === state.checkLook ? { state } : { state: { ...state, checkLook: action.look } }
     case "setDateFormat":
       return action.format === state.dateFormat ? { state } : { state: { ...state, dateFormat: action.format } }
     case "setTheme": {
@@ -1060,6 +1074,7 @@ export function emptyBoard(motion: boolean): BoardState {
     panel: null,
     progressMode: null,
     barLook: "flat",
+    checkLook: "8bit",
     dateFormat: "named",
     theme: { ...DEFAULT_THEME },
     darkMode: false,
