@@ -354,8 +354,8 @@ describe("import", () => {
     expect(parseSaved({ ...saved, darkMode: "yes" })).toBeNull()
     const oldLook = { ...saved } as { barLook?: string }
     delete oldLook.barLook
-    expect(parseSaved(oldLook)?.barLook).toBe("flat")
-    expect(parseSaved({ ...saved, barLook: "8bit" })?.barLook).toBe("8bit")
+    expect(parseSaved(oldLook)?.barLook).toBe("8bit")
+    expect(parseSaved({ ...saved, barLook: "flat" })?.barLook).toBe("flat")
     expect(parseSaved({ ...saved, barLook: "pixel" })).toBeNull()
     const oldCheck = { ...saved } as { checkLook?: string }
     delete oldCheck.checkLook
@@ -366,13 +366,13 @@ describe("import", () => {
 
   it("saves the 8-bit bar look and leaves it out of undo", () => {
     let state = emptyBoard(true)
-    expect(state.barLook).toBe("flat")
-    state = apply(state, { type: "setBarLook", look: "8bit" }).state
     expect(state.barLook).toBe("8bit")
-    expect(toSaved(state).barLook).toBe("8bit")
-    state = apply(state, { type: "add" }).state
     state = apply(state, { type: "setBarLook", look: "flat" }).state
-    expect(apply(state, { type: "undo" }).state.barLook).toBe("flat")
+    expect(state.barLook).toBe("flat")
+    expect(toSaved(state).barLook).toBe("flat")
+    state = apply(state, { type: "add" }).state
+    state = apply(state, { type: "setBarLook", look: "8bit" }).state
+    expect(apply(state, { type: "undo" }).state.barLook).toBe("8bit")
     expect(apply(state, { type: "undo" }).state.cards).toHaveLength(0)
   })
 

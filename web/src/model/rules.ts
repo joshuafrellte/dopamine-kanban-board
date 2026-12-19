@@ -584,7 +584,7 @@ function parseDarkMode(value: unknown): boolean | null {
 }
 
 function parseBarLook(value: unknown): BarLook | null {
-  if (value === undefined) return "flat"
+  if (value === undefined) return "8bit"
   if (value === "flat" || value === "8bit") return value
   return null
 }
@@ -1073,7 +1073,7 @@ export function emptyBoard(motion: boolean): BoardState {
     filter: null,
     panel: null,
     progressMode: null,
-    barLook: "flat",
+    barLook: "8bit",
     checkLook: "8bit",
     dateFormat: "named",
     theme: { ...DEFAULT_THEME },
