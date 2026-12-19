@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { icons } from "../icons.ts"
-import { THEME_COLORS, THEME_KEYS } from "../model/palette.ts"
+import { THEME_COLORS, THEME_KEYS, isNamedThemeColor, themeHex, themeLabel } from "../model/palette.ts"
 import { categories } from "../model/rules.ts"
-import type { ThemeColor, ThemeSlot } from "../model/types.ts"
+import type { ThemePaint, ThemeSlot } from "../model/types.ts"
 import { useBoard } from "../state/context.ts"
+import { ColorPicker } from "./ColorPicker.tsx"
 import { Logo } from "./Logo.tsx"
 
 export function Header() {
@@ -217,6 +218,29 @@ function SettingsModal() {
             <img src={icons.x} alt="" />
           </button>
         </div>
+        <p className="pop-label">Appearance</p>
+        <div className="pair">
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={!state.darkMode}
+            onClick={() => {
+              if (state.darkMode) act({ type: "toggleDark" })
+            }}
+          >
+            Light
+          </button>
+          <button
+            type="button"
+            className="btn"
+            aria-pressed={state.darkMode}
+            onClick={() => {
+              if (!state.darkMode) act({ type: "toggleDark" })
+            }}
+          >
+            Dark
+          </button>
+        </div>
         <p className="pop-label">Colours</p>
         <div className="fields">
           {(
@@ -257,6 +281,25 @@ function SettingsModal() {
           onClick={() => act({ type: "setProgress", mode: "percent" })}
         >
           Percent
+        </button>
+      </div>
+      <p className="pop-label">Bar look</p>
+      <div className="pair">
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={state.barLook === "flat"}
+          onClick={() => act({ type: "setBarLook", look: "flat" })}
+        >
+          Flat
+        </button>
+        <button
+          type="button"
+          className="btn"
+          aria-pressed={state.barLook === "8bit"}
+          onClick={() => act({ type: "setBarLook", look: "8bit" })}
+        >
+          8-bit
         </button>
       </div>
       <p className="pop-label">Date format</p>
@@ -352,11 +395,12 @@ function ThemeRow({
   themeSlot: ThemeSlot
   open: boolean
   onToggle: () => void
-  onPick: (color: ThemeColor) => void
+  onPick: (color: ThemePaint) => void
 }) {
   const { state } = useBoard()
   const current = state.theme[themeSlot]
-  const paint = THEME_COLORS[current]
+  const [picker, setPicker] = useState(false)
+  const custom = !isNamedThemeColor(current)
   return (
     <div className="row">
       <span>{label}</span>
@@ -364,14 +408,14 @@ function ThemeRow({
         <button
           type="button"
           className="swatch-btn"
-          style={{ background: paint.hex }}
-          aria-label={`${label} colour, ${paint.name}`}
+          style={{ background: themeHex(current) }}
+          aria-label={`${label} colour, ${themeLabel(current)}`}
           aria-expanded={open}
           aria-haspopup="listbox"
           onClick={onToggle}
         />
         {open && (
-          <div className="menu swatch-grid" role="listbox" aria-label={label}>
+          <div className="menu theme-grid" role="listbox" aria-label={label}>
             {THEME_KEYS.map((key) => (
               <button
                 key={key}
@@ -384,7 +428,28 @@ function ThemeRow({
                 onClick={() => onPick(key)}
               />
             ))}
+            <button
+              type="button"
+              role="option"
+              className="swatch custom-swatch"
+              aria-selected={custom}
+              aria-label="Custom colour"
+              style={{ background: custom ? themeHex(current) : undefined }}
+              onClick={() => setPicker(true)}
+            >
+              Custom
+            </button>
           </div>
+        )}
+        {picker && (
+          <ColorPicker
+            value={themeHex(current)}
+            onClose={() => setPicker(false)}
+            onApply={(color) => {
+              onPick(color)
+              setPicker(false)
+            }}
+          />
         )}
       </div>
     </div>

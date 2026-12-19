@@ -24,7 +24,7 @@ Each card has a folder tab with its category (for example IT188 or Personal) and
 
 - **To do** and **Done** cards stay short: title, a progress bar when the task has steps, and a due date or priority if one was set. A Done card is faded, and a green check sits in its center.
 - **Doing** cards are open on the board. They list steps. If there are more than five, **show N more** reveals the rest.
-- Click a card (not a checkbox or button) to open it. The step’s words are part of the card, so they open it too. Only the box marks that step done. Press Escape or the X, or click the dim area around it, to leave.
+- Click a card (not a checkbox or button) to open it. The step’s words are part of the card, so they open it too. Only the box marks that step done. Press Escape or the X, or click the dim area around it, to leave. The open card leaves the same space above and below. When the steps, notes, or other fields need more room, the card scrolls inside that height.
 
 The first visit starts from a sample board. After that, what you see is what this browser saved.
 
@@ -82,19 +82,21 @@ Press the curved arrow, or Ctrl+Z (Cmd+Z on a Mac), when you are not typing in a
 
 ## Rename the board
 
-Press the pencil, type up to 18 characters, and press Enter or click away. Escape keeps the old name. An empty name also keeps the old name.
+Hover the board title, or the small space beside it, to show the pencil. Press the pencil, type up to 18 characters, and press Enter or click away. Escape keeps the old name. An empty name also keeps the old name.
 
 ## Settings
 
 Press the gear. Settings opens in a window on top of the board. Press ×, press Escape, or click the dimmed page to close it. If a colour grid is open, Escape closes that grid first. The filter stays a small menu.
 
-- **Colours** — **Background** paints the page. **To do**, **Doing**, and **Done** paint those columns. Each control is a square of the current colour, the same kind of square as **Card colour** on an open task. Press it and choose another square. The squares do not spell out colour names. The starting colours are cream for the page, yellow for To do, lilac for Doing, and mint for Done. A save from before this choice keeps those colours.
+- **Appearance** — **Light** or **Dark**. Dark turns the page, columns, cards, and windows into black and gray, and the text turns light. The colour choices stay as you set them. In dark mode those choices paint outlines: a column colour outlines that column, and a card colour outlines that card. The add-task button, the progress bars, and the icons keep their colours. The Background colour is kept for Light and does not paint the dark page.
+- **Colours** — **Background** paints the page in Light. **To do**, **Doing**, and **Done** paint those columns in Light, and outline them in Dark. Each control is a square of the current colour, the same kind of square as **Card colour** on an open task. Press it and choose another square. The grid has the eight colours. The bottom row opens **Custom**, a colour picker with hex and RGBA. The squares do not spell out colour names. The starting colours are cream for the page, yellow for To do, lilac for Doing, and mint for Done. A save from before this choice keeps those colours.
 - **Progress** — **Blocks** draws one segment per step. **Percent** draws one bar. Press the active choice again to let each card decide. Cards with more than ten steps always use a percent bar when you have not forced a style.
+- **Bar look** — **Flat** is the starting look: a thin outline and a plain green fill. **8-bit** clips each corner pixel, adds a short hard shadow, and shades the green fill with a lighter top and a darker bottom. The count beside the bar stays the same. The choice is saved. Undo does not change it. A save from before this choice stays on Flat.
 - **Date format** — **Fri, Dec 18** is the starting choice: a short weekday, then the month and day. **mm/dd/yyyy** writes the same dates as numbers, such as 12/18/2026. The choice covers the due line on a card and the due button on the open card.
 - **Wheel** — **Even** gives every visible To do task the same slice. **Urgent** gives sooner due dates and higher priorities a larger slice. The choice is saved. Undo does not change it. A save from before this choice stays on Even.
-- **Motion** — turns hover, settle, the pixel burst, and the wheel spin on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved. With motion off, **SPIN** names the task straight away, with no spin and no confetti.
-- **Sound** — off until you turn it on. A short click plays when you check a step. A slightly fuller click plays when a card enters Doing. A short knock plays when a card reaches Done, whether you press **Move to Done** or drop it there. The first check that moves a card plays only the Doing click. The wheel adds a peg click each time a slice passes, and a short 8-bit celebration when it stops. Unchecking, reordering inside a column, and dropping a card back in To do are silent.
-- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion, sound, the wheel choice, date format, and colours from the file stay even if you undo the cards. A file saved before the date choice existed opens with **Fri, Dec 18**. A file saved before the colour choice existed opens with the starting colours. A file saved before the wheel choice existed opens on **Even**.
+- **Motion** — turns hover, settle, the finish confetti, and the wheel spin on or off. If your system asks for reduced motion, motion starts off the first time you open the app. After that, the switch is whatever you last saved. With motion off, **SPIN** names the task straight away, with no spin and no confetti. Finishing a task also skips the confetti.
+- **Sound** — off until you turn it on. A short click plays when you check a step. A slightly fuller click plays when a card enters Doing. The same short 8-bit celebration as the wheel plays when a card reaches Done, whether you press **Move to Done** or drop it there. The first check that moves a card plays only the Doing click. The wheel adds a peg click each time a slice passes, and that celebration when it stops. Unchecking, reordering inside a column, and dropping a card back in To do are silent.
+- **Export** downloads `kanban-board.json`. **Import** replaces the board with a file of that shape. A file that is not a board is refused, and the page says so. Import can be undone once. Motion, sound, the wheel choice, date format, and colours from the file stay even if you undo the cards. A file saved before the date choice existed opens with **Fri, Dec 18**. A file saved before the colour choice existed opens with the starting colours. A file saved before the wheel choice existed opens on **Even**. A file saved before the bar look choice existed opens on **Flat**.
 
 ## Troubleshooting
 

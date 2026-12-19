@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react"
-import { burst, playDone, playMove, playTick, setSoundEnabled } from "../audio.ts"
-import { THEME_COLORS } from "../model/palette.ts"
+import { confetti, playMove, playTick, playWheelWin, setSoundEnabled } from "../audio.ts"
+import { themeHex } from "../model/palette.ts"
 import { apply, localISO, parseSaved, toSaved } from "../model/rules.ts"
 import { loadBoard, writeSaved } from "../model/storage.ts"
-import type { Action, ApplyResult, BoardState } from "../model/types.ts"
+import type { Action, BoardState } from "../model/types.ts"
 import { BoardContext } from "./context.ts"
 
 export function BoardProvider({ children }: { children: ReactNode }) {
@@ -13,23 +13,21 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   })
   const [status, setStatus] = useState("")
   const burstAt = useRef<{ x: number; y: number } | null>(null)
+  const stateRef = useRef(state)
 
   const act = useCallback((action: Action) => {
-    let result: ApplyResult | null = null
-    setState((prev) => {
-      result = apply(prev, action)
-      return result.state
-    })
-    if (!result) return
-    const applied: ApplyResult = result
+    const applied = apply(stateRef.current, action)
+    stateRef.current = applied.state
+    setState(applied.state)
     if (applied.say) setStatus(applied.say)
     setSoundEnabled(applied.state.sound)
     if (applied.sound === "tick") playTick()
     if (applied.sound === "move") playMove()
     if (applied.sound === "done") {
-      playDone()
-      if (applied.state.motion && applied.burstColor && burstAt.current) {
-        burst(burstAt.current.x, burstAt.current.y, applied.burstColor)
+      playWheelWin()
+      if (applied.state.motion) {
+        const at = burstAt.current
+        confetti(at?.x ?? window.innerWidth / 2, at?.y ?? window.innerHeight / 3)
       }
     }
     burstAt.current = null
@@ -42,6 +40,10 @@ export function BoardProvider({ children }: { children: ReactNode }) {
     },
     [act],
   )
+
+  const noteBurst = useCallback((x: number, y: number) => {
+    burstAt.current = { x, y }
+  }, [])
 
   const exportBoard = useCallback(() => {
     const blob = new Blob([JSON.stringify(toSaved(state), null, 2)], { type: "application/json" })
@@ -78,18 +80,20 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     document.body.classList.toggle("motion", state.motion)
     document.body.classList.toggle("still", !state.motion)
+    document.body.classList.toggle("dark", state.darkMode)
+    document.body.classList.toggle("bars-8bit", state.barLook === "8bit")
     document.title = state.title
     const root = document.documentElement
-    root.style.setProperty("--page", THEME_COLORS[state.theme.background].hex)
-    root.style.setProperty("--stage-todo", THEME_COLORS[state.theme.todo].hex)
-    root.style.setProperty("--stage-doing", THEME_COLORS[state.theme.doing].hex)
-    root.style.setProperty("--stage-done", THEME_COLORS[state.theme.done].hex)
-  }, [state.motion, state.title, state.theme])
+    root.style.setProperty("--page", themeHex(state.theme.background))
+    root.style.setProperty("--stage-todo", themeHex(state.theme.todo))
+    root.style.setProperty("--stage-doing", themeHex(state.theme.doing))
+    root.style.setProperty("--stage-done", themeHex(state.theme.done))
+  }, [state.motion, state.darkMode, state.barLook, state.title, state.theme])
 
-  const { title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound, wheelBias } = state
+  const { title, cards, archived, schedules, filter, progressMode, barLook, dateFormat, theme, darkMode, motion, sound, wheelBias } = state
   useEffect(() => {
     writeSaved(toSaved(state))
-  }, [state, title, cards, archived, schedules, filter, progressMode, dateFormat, theme, motion, sound, wheelBias])
+  }, [state, title, cards, archived, schedules, filter, progressMode, barLook, dateFormat, theme, darkMode, motion, sound, wheelBias])
 
   useEffect(() => {
     let day = localISO(new Date())
@@ -146,7 +150,7 @@ export function BoardProvider({ children }: { children: ReactNode }) {
   }, [act, state.panel])
 
   return (
-    <BoardContext.Provider value={{ state, act, finishFrom, exportBoard, importFile, status }}>
+    <BoardContext.Provider value={{ state, act, finishFrom, noteBurst, exportBoard, importFile, status }}>
       {children}
     </BoardContext.Provider>
   )

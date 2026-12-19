@@ -28,7 +28,7 @@ interface Drag {
 }
 
 export function Board() {
-  const { state, act, finishFrom } = useBoard()
+  const { state, act, finishFrom, noteBurst } = useBoard()
   const [wheel, setWheel] = useState<{ cards: Card[]; today: string } | null>(null)
   const boardRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -128,6 +128,10 @@ export function Board() {
       act({ type: "archiveCard", id: drag.id })
       swallowNextClick()
     } else if (drag.active && overRef.current && slotRef.current) {
+      const moving = state.cards.find((card) => card.id === drag.id)
+      if (moving && moving.column !== "done" && overRef.current === "done") {
+        noteBurst(event.clientX, event.clientY)
+      }
       act({
         type: "moveCard",
         id: drag.id,

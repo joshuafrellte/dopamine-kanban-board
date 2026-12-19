@@ -1,7 +1,8 @@
-import { ADD_COLORS, COLORS, DEFAULT_THEME, PRIORITIES, THEME_COLORS } from "./palette.ts"
+import { ADD_COLORS, COLORS, DEFAULT_THEME, PRIORITIES, isThemePaint, migrateThemePaint } from "./palette.ts"
 import type {
   Action,
   ApplyResult,
+  BarLook,
   BoardState,
   BoardTheme,
   Card,
@@ -16,7 +17,7 @@ import type {
   SavedBoard,
   Snapshot,
   Subtask,
-  ThemeColor,
+  ThemePaint,
   ThemeSlot,
 } from "./types.ts"
 
@@ -350,8 +351,10 @@ export function toSaved(state: BoardState): SavedBoard {
     cards: state.cards,
     filter: state.filter,
     progressMode: state.progressMode,
+    barLook: state.barLook,
     dateFormat: state.dateFormat,
     theme: { ...state.theme },
+    darkMode: state.darkMode,
     motion: state.motion,
     sound: state.sound,
     wheelBias: state.wheelBias,
@@ -366,8 +369,10 @@ export function boardFromSaved(saved: SavedBoard): BoardState {
     cards: structuredClone(saved.cards),
     filter: saved.filter,
     progressMode: saved.progressMode,
+    barLook: saved.barLook,
     dateFormat: saved.dateFormat,
     theme: { ...saved.theme },
+    darkMode: saved.darkMode,
     motion: saved.motion,
     sound: saved.sound,
     wheelBias: saved.wheelBias,
@@ -436,11 +441,15 @@ export function parseSaved(data: unknown): SavedBoard | null {
   if (raw.version !== 1 || typeof raw.title !== "string") return null
   if (!(raw.filter === null || typeof raw.filter === "string")) return null
   if (!(raw.progressMode === null || raw.progressMode === "segments" || raw.progressMode === "percent")) return null
+  const barLook = parseBarLook(raw.barLook)
+  if (!barLook) return null
   if (typeof raw.motion !== "boolean" || typeof raw.sound !== "boolean" || !Array.isArray(raw.cards)) return null
   const dateFormat = parseDateFormat(raw.dateFormat)
   if (!dateFormat) return null
   const theme = parseTheme(raw.theme)
   if (!theme) return null
+  const darkMode = parseDarkMode(raw.darkMode)
+  if (darkMode === null) return null
   const cards: Card[] = []
   const ids = new Set<string>()
   for (const item of raw.cards) {
@@ -461,8 +470,10 @@ export function parseSaved(data: unknown): SavedBoard | null {
     cards,
     filter: raw.filter,
     progressMode: raw.progressMode,
+    barLook,
     dateFormat,
     theme,
+    darkMode,
     motion: raw.motion,
     sound: raw.sound,
     wheelBias,
@@ -552,10 +563,24 @@ function parseTheme(value: unknown): BoardTheme | null {
   const theme = { ...DEFAULT_THEME }
   for (const slot of THEME_SLOTS) {
     const color = raw[slot]
-    if (typeof color !== "string" || !(color in THEME_COLORS)) return null
-    theme[slot] = color as ThemeColor
+    if (typeof color !== "string") return null
+    const paint = migrateThemePaint(color)
+    if (!isThemePaint(paint)) return null
+    theme[slot] = paint as ThemePaint
   }
   return theme
+}
+
+function parseDarkMode(value: unknown): boolean | null {
+  if (value === undefined) return false
+  if (typeof value === "boolean") return value
+  return null
+}
+
+function parseBarLook(value: unknown): BarLook | null {
+  if (value === undefined) return "flat"
+  if (value === "flat" || value === "8bit") return value
+  return null
 }
 
 function toggleSub(state: BoardState, cardId: string, subId: string): ApplyResult {
@@ -889,12 +914,16 @@ export function apply(state: BoardState, action: Action): ApplyResult {
       const next = withHistory(state)
       return { state: { ...next, progressMode: state.progressMode === action.mode ? null : action.mode } }
     }
+    case "setBarLook":
+      return action.look === state.barLook ? { state } : { state: { ...state, barLook: action.look } }
     case "setDateFormat":
       return action.format === state.dateFormat ? { state } : { state: { ...state, dateFormat: action.format } }
     case "setTheme": {
-      if (!(action.color in THEME_COLORS) || state.theme[action.slot] === action.color) return { state }
+      if (!isThemePaint(action.color) || state.theme[action.slot] === action.color) return { state }
       return { state: { ...state, theme: { ...state.theme, [action.slot]: action.color } } }
     }
+    case "toggleDark":
+      return { state: { ...state, darkMode: !state.darkMode } }
     case "toggleMotion":
       return { state: { ...state, motion: !state.motion } }
     case "toggleSound":
@@ -1030,8 +1059,10 @@ export function emptyBoard(motion: boolean): BoardState {
     filter: null,
     panel: null,
     progressMode: null,
+    barLook: "flat",
     dateFormat: "named",
     theme: { ...DEFAULT_THEME },
+    darkMode: false,
     motion,
     sound: false,
     wheelBias: false,

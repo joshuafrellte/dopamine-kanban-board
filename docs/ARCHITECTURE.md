@@ -24,7 +24,7 @@ Browser
 
 | Piece | Responsibility |
 | --- | --- |
-| `BoardState` | Title, cards, archived cards, repeat schedules, filter, progress mode, date format, theme colours, motion, sound, wheel choice (Even or Urgent), which card is open, undo stack. |
+| `BoardState` | Title, cards, archived cards, repeat schedules, filter, progress mode, bar look, date format, theme colours, motion, sound, wheel choice (Even or Urgent), which card is open, undo stack. |
 | `apply` | Every board change, including column rules. |
 | `loadBoard` / `writeSaved` | Read and write the browser save. |
 | `BoardProvider` | Holds state, plays the clicks, writes the save, spawns a due repeat when the local day changes, handles undo keys. |
@@ -47,13 +47,13 @@ A drag that starts on a step row or a button is ignored. A drop on the toolbar a
 1. `loadBoard` reads the save. With no key, it builds the sample (the same seven cards as the prototype) and the provider writes that sample.
 2. An event calls `apply()`. Changes that should be undoable snapshot title, cards, archived cards, repeat schedules, filter, and progress mode first.
 3. React draws the next state.
-4. The provider writes the save when title, cards, archived cards, schedules, filter, progress mode, date format, theme colours, motion, sound, or the wheel choice change. On load, and when a visible tab enters a new local day, a due schedule with no active copy adds one card to To do.
+4. The provider writes the save when title, cards, archived cards, schedules, filter, progress mode, bar look, date format, theme colours, dark mode, motion, sound, or the wheel choice change. On load, and when a visible tab enters a new local day, a due schedule with no active copy adds one card to To do.
 
-Progress display: `styleOf()` uses the board progress mode when it is `"segments"` or `"percent"`. Otherwise a card with more than 10 subtasks is percent, and the rest use `card.progressStyle`.
+Progress display: `styleOf()` uses the board progress mode when it is `"segments"` or `"percent"`. Otherwise a card with more than 10 subtasks is percent, and the rest use `card.progressStyle`. `barLook` is `"flat"` or `"8bit"`. Flat is the starting look. 8-bit clips each corner pixel, adds a short hard shadow, and shades the green fill with a lighter top and a darker bottom. The provider sets `body.bars-8bit` for that look. The choice is saved and left out of the undo snapshot. A save with no `barLook` loads as `"flat"`. Any other value is refused.
 
 Due labels: `dueInfo()` compares a local calendar date with today. `diff === 0` → “Due today”; `diff === 1` → “Due tomorrow!”; `diff < 0` → “Due” plus a short date; `diff <= 2` → “Due” plus the weekday. Those four set `badge`, drawn as a yellow chip on collapsed cards. Expanded Doing cards say “due” plus the weekday for any date in the next seven days, including tomorrow. Settings stores `dateFormat` as `"named"` (Fri, Dec 18) or `"numeric"` (mm/dd/yyyy). Numeric mode replaces the short date and the near weekday with mm/dd/yyyy. Today and tomorrow stay worded that way. The choice is saved with the board and is left out of the undo snapshot, same as motion and sound. A save with no `dateFormat` loads as `"named"`.
 
-Theme colours live on `theme`: `background`, `todo`, `doing`, and `done`. Each value is a key in `THEME_COLORS` (`cream`, `yellow`, `lilac`, `mint`, `sky`, `pink`, `peach`, `teal`). The provider writes them to `--page`, `--stage-todo`, `--stage-doing`, and `--stage-done`. Defaults are cream, yellow, lilac, and mint, which match the original page and columns. A save with no `theme` loads those defaults. A theme value outside that list is refused. Theme colours are saved with the board and left out of the undo snapshot. Settings is a dialog. The filter stays a popover.
+Theme colours live on `theme`: `background`, `todo`, `doing`, and `done`. Each value is a key in `THEME_COLORS` (the eight colour names) or a CSS hex or `rgb()` / `rgba()` colour. The provider writes the resolved colours to `--page`, `--stage-todo`, `--stage-doing`, and `--stage-done`. Defaults are cream, yellow, lilac, and mint, which match the original page and columns. A save with no `theme` loads those defaults. A theme value that is neither a known name nor a hex or rgba colour is refused. An old dark-partner name, such as `creamDark`, loads as the matching light name. `darkMode` is saved with the board. A save with no `darkMode` loads as light. Turning dark mode on or off does not rewrite the theme colours. In dark mode the page, columns, and cards use black and gray fills, the column colours paint the column outlines, and each card colour paints that card’s outline ([ADR 0010](adr/0010-dark-theme-partners.md)). Theme colours and dark mode are left out of the undo snapshot. Settings is a dialog. The filter stays a popover.
 
 Spin for me lists the visible To do cards. `wheelBias` false is Even: every slice has weight 1. `wheelBias` true is Urgent: the weight is 1, plus a priority part (high 3, medium 2, low 1, none 0), plus a due part (overdue or today 3, within 7 days 2, later 1, none 0). **Let's go** moves that card to the top of the visible To do list and leaves it in To do. Closing before that does not reorder. An empty To do does not open the wheel, and the page says To do is clear. The choice is saved and left out of the undo snapshot. A save with no `wheelBias` loads as Even. Any value other than true or false is refused.
 
@@ -77,7 +77,7 @@ None.
 
 ## Which docs stay current
 
-Update these when behaviour changes: [README](../README.md), [USER_GUIDE.md](USER_GUIDE.md), this file, [CODEBASE_GUIDE.md](CODEBASE_GUIDE.md), [AGENTS.md](../AGENTS.md), and ADRs [0003](adr/0003-column-movement-rules.md), [0004](adr/0004-pixel-icons-and-svg-title.md), [0007](adr/0007-browser-save.md), [0008](adr/0008-archive-repeat-sound.md), and [0009](adr/0009-visual-references.md). In [0006](adr/0006-adhd-reward.md), keep the product intent and any row that states what the app does. The research limits in that file stay as written.
+Update these when behaviour changes: [README](../README.md), [USER_GUIDE.md](USER_GUIDE.md), this file, [CODEBASE_GUIDE.md](CODEBASE_GUIDE.md), [AGENTS.md](../AGENTS.md), and ADRs [0003](adr/0003-column-movement-rules.md), [0004](adr/0004-pixel-icons-and-svg-title.md), [0007](adr/0007-browser-save.md), [0008](adr/0008-archive-repeat-sound.md), [0009](adr/0009-visual-references.md), and [0010](adr/0010-dark-theme-partners.md). In [0006](adr/0006-adhd-reward.md), keep the product intent and any row that states what the app does. The research limits in that file stay as written.
 
 These are a snapshot of 18 December 2026. A later difference from the app is expected. Do not edit them only to remove that difference:
 

@@ -5,6 +5,7 @@ export interface BoardApi {
   state: BoardState
   act: (action: Action) => void
   finishFrom: (id: string, rect: DOMRect) => void
+  noteBurst: (x: number, y: number) => void
   exportBoard: () => void
   importFile: (file: File) => void
   status: string

@@ -342,6 +342,47 @@ describe("import", () => {
     delete older.theme
     expect(parseSaved(older)?.theme).toEqual(DEFAULT_THEME)
     expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, background: "nope" } })).toBeNull()
+    expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, background: "creamDark" } })?.theme.background).toBe("cream")
+    expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, background: "noDark" } })).toBeNull()
+    expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, todo: "#336699" } })?.theme.todo).toBe("#336699")
+    expect(parseSaved({ ...saved, theme: { ...DEFAULT_THEME, done: "rgba(12, 34, 56, 0.5)" } })?.theme.done).toBe(
+      "rgba(12, 34, 56, 0.5)",
+    )
+    const oldDark = { ...saved } as { darkMode?: boolean }
+    delete oldDark.darkMode
+    expect(parseSaved(oldDark)?.darkMode).toBe(false)
+    expect(parseSaved({ ...saved, darkMode: "yes" })).toBeNull()
+    const oldLook = { ...saved } as { barLook?: string }
+    delete oldLook.barLook
+    expect(parseSaved(oldLook)?.barLook).toBe("flat")
+    expect(parseSaved({ ...saved, barLook: "8bit" })?.barLook).toBe("8bit")
+    expect(parseSaved({ ...saved, barLook: "pixel" })).toBeNull()
+  })
+
+  it("saves the 8-bit bar look and leaves it out of undo", () => {
+    let state = emptyBoard(true)
+    expect(state.barLook).toBe("flat")
+    state = apply(state, { type: "setBarLook", look: "8bit" }).state
+    expect(state.barLook).toBe("8bit")
+    expect(toSaved(state).barLook).toBe("8bit")
+    state = apply(state, { type: "add" }).state
+    state = apply(state, { type: "setBarLook", look: "flat" }).state
+    expect(apply(state, { type: "undo" }).state.barLook).toBe("flat")
+    expect(apply(state, { type: "undo" }).state.cards).toHaveLength(0)
+  })
+
+  it("turns dark mode on without changing the saved theme colours", () => {
+    let state = emptyBoard(true)
+    state = apply(state, { type: "setTheme", slot: "todo", color: "#112233" }).state
+    state = apply(state, { type: "toggleDark" }).state
+    expect(state.darkMode).toBe(true)
+    expect(state.theme.background).toBe("cream")
+    expect(state.theme.todo).toBe("#112233")
+    expect(state.theme.doing).toBe("lilac")
+    state = apply(state, { type: "toggleDark" }).state
+    expect(state.darkMode).toBe(false)
+    expect(state.theme.background).toBe("cream")
+    expect(state.theme.doing).toBe("lilac")
   })
 
   it("replaces the board and keeps the previous one on the undo stack", () => {

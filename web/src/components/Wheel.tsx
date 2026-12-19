@@ -245,7 +245,7 @@ export function Wheel({
               <div
                 ref={cardRef}
                 className="wheel-card"
-                style={{ background: COLORS[won.color].card }}
+                style={{ background: COLORS[won.color].card, ["--card" as string]: COLORS[won.color].card }}
               >
                 <p className="wheel-kicker">Landed on</p>
                 <p className="wheel-name">{wonName}</p>

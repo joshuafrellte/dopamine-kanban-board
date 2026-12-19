@@ -26,7 +26,9 @@ export function Sheet() {
       marked.current.clear()
       return
     }
+    document.body.classList.add("sheet-open")
     closeRef.current?.focus()
+    return () => document.body.classList.remove("sheet-open")
   }, [state.openId])
 
   useEffect(() => {

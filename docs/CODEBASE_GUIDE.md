@@ -17,14 +17,14 @@ web/
   src/main.tsx
   src/App.tsx
   src/styles.css
-  src/audio.ts        clicks and the finish burst
+  src/audio.ts        clicks, the wheel celebration, and confetti
   src/icons.ts        imports mockup/icons
   src/model/rules.ts  board rules, undo, import check
   src/model/rules.test.ts
   src/model/sample.ts
   src/model/storage.ts
   src/state/          provider and context
-  src/components/     header, board, card, open card, logo
+  src/components/     header, board, card, open card, logo, colour picker
 mockup/
   index.html          prototype only; still resets on refresh
   icons/
@@ -50,11 +50,12 @@ mockup/
 - **A new toolbar control:** button in `Header`, icon SVG in `mockup/icons/`, and a new import in `src/icons.ts`.
 - **A column rule:** `apply()` in `src/model/rules.ts`, plus a test in `rules.test.ts`. Do not copy the rule into a component.
 - **Save shape:** [adr/0007-browser-save.md](adr/0007-browser-save.md). Bump the version in `parseSaved` if the JSON changes in a way old files cannot satisfy.
+- **Theme colours:** hex values live in `src/model/palette.ts`. Dark mode keeps those colours and uses them as outlines, described in [ADR 0010](adr/0010-dark-theme-partners.md).
 - **The prototype:** only when the task is about `mockup/index.html`. It does not import the app.
 
 ## Dependencies between pieces
 
-- Views call `act()`, which calls `apply()` and then plays sound or the burst.
+- Views call `act()`, which calls `apply()` and then plays sound or the finish confetti.
 - Doing cards and the open card both render `card.subtasks`.
 - Drag asks `moveCard` for a column and a `beforeId`. `sameSlot` skips a drop that would not change order, and that drop does not push undo.
 - `finish` inserts at the first card already in Done (the top of the column). Drag to Done uses the drop slot instead.

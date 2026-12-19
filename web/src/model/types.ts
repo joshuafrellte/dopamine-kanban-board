@@ -2,6 +2,7 @@ export type ColumnId = "todo" | "doing" | "done"
 export type Priority = "high" | "medium" | "low" | null
 export type ProgressStyle = "segments" | "percent"
 export type ProgressMode = ProgressStyle | null
+export type BarLook = "flat" | "8bit"
 export type DateFormat = "named" | "numeric"
 export type ColorKey =
   | "blue"
@@ -12,14 +13,16 @@ export type ColorKey =
   | "lime"
   | "butter"
   | "sage"
-export type ThemeColor = "cream" | "yellow" | "lilac" | "mint" | "sky" | "pink" | "peach" | "teal"
+export type LightThemeColor = "cream" | "yellow" | "lilac" | "mint" | "sky" | "pink" | "peach" | "teal"
+export type NamedThemeColor = LightThemeColor
+export type ThemePaint = NamedThemeColor | string
 export type ThemeSlot = "background" | "todo" | "doing" | "done"
 
 export interface BoardTheme {
-  background: ThemeColor
-  todo: ThemeColor
-  doing: ThemeColor
-  done: ThemeColor
+  background: ThemePaint
+  todo: ThemePaint
+  doing: ThemePaint
+  done: ThemePaint
 }
 
 export interface Subtask {
@@ -82,8 +85,10 @@ export interface BoardState {
   archived: Card[]
   schedules: RepeatSchedule[]
   progressMode: ProgressMode
+  barLook: BarLook
   dateFormat: DateFormat
   theme: BoardTheme
+  darkMode: boolean
   motion: boolean
   sound: boolean
   wheelBias: boolean
@@ -103,8 +108,10 @@ export interface SavedBoard {
   cards: Card[]
   filter: string | null
   progressMode: ProgressMode
+  barLook: BarLook
   dateFormat: DateFormat
   theme: BoardTheme
+  darkMode: boolean
   motion: boolean
   sound: boolean
   wheelBias: boolean
@@ -129,8 +136,10 @@ export type Action =
   | { type: "togglePanel"; panel: "filter" | "settings" | "archive" }
   | { type: "closePanel" }
   | { type: "setProgress"; mode: ProgressStyle }
+  | { type: "setBarLook"; look: BarLook }
   | { type: "setDateFormat"; format: DateFormat }
-  | { type: "setTheme"; slot: ThemeSlot; color: ThemeColor }
+  | { type: "setTheme"; slot: ThemeSlot; color: ThemePaint }
+  | { type: "toggleDark" }
   | { type: "toggleMotion" }
   | { type: "toggleSound" }
   | { type: "open"; id: string }

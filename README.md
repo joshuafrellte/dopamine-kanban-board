@@ -18,10 +18,10 @@ What the app does:
 - **Spin for me** opens a wheel of the visible To do tasks. Slice colours are a new mix each time it opens. Even slices are the default. Urgent, in Settings, gives sooner and higher-priority tasks a larger slice. **Let's go** moves the landed card to the top of To do. Closing before that leaves the order alone.
 - Undo the last board change with the undo button or Ctrl+Z / Cmd+Z (up to 40 steps). Typing in a field keeps normal text undo.
 - Rename the board (up to 18 characters).
-- Settings opens in a window for progress style (blocks or percent), due-date format (weekday or mm/dd/yyyy), page and column colours, motion, and sound. Sound is off until turned on. Colour choices are squares, the same way a card’s colour is chosen.
+- Settings opens in a window for light or dark appearance, progress style (blocks or percent), bar look (flat or 8-bit), due-date format (weekday or mm/dd/yyyy), page and column colours, motion, and sound. Sound is off until turned on. Colour choices are squares, including a custom hex or RGBA colour. Dark mode keeps those colours as outlines on black and gray surfaces.
 - The board is written to this browser on each change. Export downloads that save. Import replaces the board with a file of the same shape.
 
-What you hear, if sound is on, is a short click when a step is checked, a fuller click when a card enters Doing, a short knock when a card reaches Done, a peg click as the wheel turns, and a short 8-bit celebration when the wheel stops.
+What you hear, if sound is on, is a short click when a step is checked, a fuller click when a card enters Doing, a peg click as the wheel turns, and a short 8-bit celebration when the wheel stops or a card reaches Done.
 
 A full click-path is in [docs/USER_GUIDE.md](docs/USER_GUIDE.md). Why the board looks like this is in [docs/adr/0006-adhd-reward.md](docs/adr/0006-adhd-reward.md). Archive, repeat, and the clicks are recorded in [docs/adr/0008-archive-repeat-sound.md](docs/adr/0008-archive-repeat-sound.md). Work that is still only planned (opening links, accounts) is listed in [IMPLEMENTATION_LOG.md](IMPLEMENTATION_LOG.md).
 

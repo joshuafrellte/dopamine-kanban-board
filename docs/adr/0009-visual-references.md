@@ -16,7 +16,7 @@ New visual work should feel like those two games: playful, 8-bit, hand-drawn, an
 What already points that way:
 
 - Hand-built 16×16 pixel icons and the banded pixel title ([ADR 0004](0004-pixel-icons-and-svg-title.md)).
-- A short hop when a card is picked, a settle when a card lands, and a pixel burst when a card is finished, while motion is on.
+- A short hop when a card is picked, a settle when a card lands, and the wheel’s pixel confetti when a card is finished, while motion is on.
 - Optional clicks on a check and on a column change ([ADR 0008](0008-archive-repeat-sound.md)).
 
 The page does not draw scanlines, film grain, or flicker. Do not describe a CRT overlay as implemented.
